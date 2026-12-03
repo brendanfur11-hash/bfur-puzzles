@@ -119,7 +119,8 @@ function PuzzleGrid({
                 : isSolution
                   ? 'cat-marker--solution'
                   : 'cat-marker--uncertain'
-              const markerText = isKnown || isSolution ? '🐈' : isDetected ? '×' : '?'
+              const hasCatImage = isKnown || isSolution
+              const markerText = isDetected ? '×' : '?'
 
               return (
                 <button
@@ -158,10 +159,11 @@ function PuzzleGrid({
                   } as CSSProperties}
                   onClick={() => onCellPress(coordinate)}
                 >
-                  <span className="region-code">R{String(region + 1).padStart(2, '0')}</span>
                   {isKnown || isDetected || isUncertain || isSolution ? (
                     <span className={`cat-marker ${markerClass}`} aria-hidden="true">
-                      {markerText}
+                      {hasCatImage ? (
+                        <img className="cat-marker-image" src="/cat.jpg" alt="" />
+                      ) : markerText}
                     </span>
                   ) : null}
                 </button>

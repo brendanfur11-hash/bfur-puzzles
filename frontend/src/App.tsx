@@ -256,6 +256,9 @@ function App() {
 
   const catConflictCount = placementConflicts.size
   const canEdit = phase === 'editing' || phase === 'solved'
+  const visibleWarnings = warnings.filter(
+    (warning) => !warning.startsWith('Cat templates are not configured'),
+  )
 
   return (
     <div className="app-shell">
@@ -269,38 +272,6 @@ function App() {
               Upload a screenshot of your MeowDoku puzzle, review its colored
               regions, add any known cats, then solve the corrected board.
             </p>
-            <div className="hero-note">
-              <span className="note-icon" aria-hidden="true">◎</span>
-              <span>Recognition and solving run through the backend</span>
-            </div>
-          </div>
-
-          <div className="hero-art" aria-hidden="true">
-            <div className="art-glow" />
-            <div className="art-card">
-              <div className="art-card-top">
-                <span className="art-dot" />
-                <span className="art-dot" />
-                <span className="art-dot" />
-                <span className="art-caption">a little logic</span>
-              </div>
-              <div className="art-grid">
-                {Array.from({ length: 25 }, (_, index) => (
-                  <span
-                    className={`art-cell art-cell-${(index * 7 + Math.floor(index / 5)) % 5}`}
-                    key={index}
-                  >
-                    {index === 6 || index === 18 ? '🐈' : ''}
-                  </span>
-                ))}
-              </div>
-              <div className="art-footer">
-                <span className="art-check">✓</span>
-                <span>Every cat has a place</span>
-              </div>
-            </div>
-            <span className="art-sparkle sparkle-one">✳</span>
-            <span className="art-sparkle sparkle-two">✦</span>
           </div>
         </section>
 
@@ -341,13 +312,6 @@ function App() {
           />
 
           <div className="workspace-actions">
-            <div className="privacy-hint">
-              <svg viewBox="0 0 20 20" aria-hidden="true">
-                <path d="M10 2.5 16 5v4.6c0 3.8-2.6 6.5-6 7.9-3.4-1.4-6-4.1-6-7.9V5l6-2.5Z" />
-                <path d="m7.4 9.8 1.7 1.7 3.6-3.8" />
-              </svg>
-              <span>Sent to your configured backend for processing</span>
-            </div>
             <button
               className="recognize-button"
               type="button"
@@ -392,10 +356,10 @@ function App() {
               </span>
             </div>
 
-            {warnings.length > 0 && (
+            {visibleWarnings.length > 0 && (
               <div className="recognition-warnings" role="status">
                 <strong>Recognition notes</strong>
-                <ul>{warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul>
+                <ul>{visibleWarnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul>
               </div>
             )}
 
@@ -487,11 +451,11 @@ function App() {
                   onCellPress={handleCellPress}
                 />
                 <div className="board-legend">
-                  <span><i className="legend-cat">🐈</i> Detected clue</span>
-                  <span><i className="legend-confirmed">🐈</i> User-confirmed</span>
+                  <span><img className="legend-cat-image" src="/cat.jpg" alt="" /> Detected clue</span>
+                  <span><img className="legend-cat-image" src="/cat.jpg" alt="" /> User-confirmed</span>
                   <span><i className="legend-detected">×</i> Detected, removed</span>
                   <span><i className="legend-uncertain">?</i> Uncertain</span>
-                  <span><i className="legend-solution">🐈</i> Solver placement</span>
+                  <span><img className="legend-cat-image" src="/cat.jpg" alt="" /> Solver placement</span>
                   <span><i className="legend-region" /> Colored region</span>
                 </div>
 

@@ -93,7 +93,7 @@ function SolutionDisplay({
         <div className="coordinate-list">
           {catCoordinates.map((coordinate) => (
             <span className="coordinate-chip" key={coordinateLabel(coordinate)}>
-              <span className="chip-cat" aria-hidden="true">🐾</span>
+              <img className="chip-cat" src="/cat.jpg" alt="" />
               {coordinateLabel(coordinate)}
             </span>
           ))}
