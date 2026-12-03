@@ -342,10 +342,11 @@ function App() {
             <div className="results-heading">
               <div>
                 <div className="section-kicker">
-                  STEP 02 <span>·</span> {phase === 'solved' ? 'Solver' : 'REVIEW & CORRECT'}
+                  {phase === 'solved' ? 'STEP 03' : 'STEP 02'}{' '}
+                  <span>·</span> {phase === 'solved' ? 'Solver' : 'REVIEW & CORRECT'}
                 </div>
                 <h2 id="results-heading">
-                  {phase === 'solved' ? 'Results:' : 'Check the recognized board.'}
+                  {phase === 'solved' ? 'Results' : 'Check the recognized board.'}
                 </h2>
               </div>
               <span className={`result-badge${phase === 'solved' ? '' : ' result-badge--review'}`}>
