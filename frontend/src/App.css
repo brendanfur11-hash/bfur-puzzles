@@ -1275,7 +1275,6 @@
 .legend-cat-marker--confirmed {
   border: 2px solid #715bc2;
   border-radius: 50%;
-  background: #f0eaff;
   box-shadow: 0 1px 5px rgb(35 22 74 / 45%);
 }
 
@@ -1283,8 +1282,20 @@
 .legend-cat-marker--solution {
   border: 2px solid #16815e;
   border-radius: 6px;
-  background: #d7f3e8;
   box-shadow: 0 1px 5px rgb(18 76 57 / 42%);
+}
+
+.cat-marker--confirmed,
+.cat-marker--solution {
+  background: transparent;
+}
+
+.legend-cat-marker--confirmed {
+  background: #f0eaff;
+}
+
+.legend-cat-marker--solution {
+  background: #d7f3e8;
 }
 
 .legend-cat-marker--confirmed,
