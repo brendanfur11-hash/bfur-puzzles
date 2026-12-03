@@ -15,14 +15,9 @@ function HomePage({ selectedGame, onSelectGame, onOpenGame }: HomePageProps) {
     <div className="home-page">
       <section className="home-hero" aria-labelledby="home-title">
         <div className="home-copy">
-          <span className="eyebrow">
-            <span className="eyebrow-mark" aria-hidden="true">✦</span>
-            PUZZLES, THOUGHTFULLY SOLVED
-          </span>
-          <h1 id="home-title">A little logic goes a long way.</h1>
+          <h1 id="home-title">Logic puzzles made easy.</h1>
           <p>
-            BFur Puzzles helps you turn visual logic puzzles into clear,
-            editable boards and explore their solutions.
+            Stuck on a logic puzzle? Explore the solution below.
           </p>
         </div>
         <div className="home-board-art" aria-hidden="true">

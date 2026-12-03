@@ -16,8 +16,6 @@ function Header({ onHome }: HeaderProps) {
       >
         <span className="brand-mark brand-mark--letters" aria-hidden="true">BF</span>
         <span className="brand-name">BFur <span>Puzzles</span></span>
-        <span className="brand-divider" />
-        <span className="brand-product">PUZZLES</span>
       </a>
       <div className="header-status">
         <span className="status-dot" />

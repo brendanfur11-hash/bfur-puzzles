@@ -15,4 +15,4 @@ The site uses image processing to detect boards and colored regions. Queen
 recognition is manual unless representative queen templates are configured, so
 review and edit the board before solving.
 
-Visit [BFur Puzzles](https://meowdoku-solver-ecru.vercel.app) to play.
+Visit [BFur Puzzles](https://bfur-puzzles.vercel.app) to play.
