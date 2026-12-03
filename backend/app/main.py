@@ -3,15 +3,15 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.queens_routes import router as queens_router
 from app.api.routes import router
 
 app = FastAPI(
-    title="MeowDoku Solver API",
+    title="BFur Puzzles API",
     version="1.0.0",
     description=(
-        "Use `/api/meowdoku/recognize` to inspect screenshot recognition, then "
-        "submit corrected regions and cat clues to `/api/meowdoku/solve-grid`. "
-        "The combined `/api/meowdoku/solve` endpoint is also available. Interactive "
+        "MeowDoku endpoints are available under `/api/meowdoku`; LinkedIn Queens "
+        "recognition and solving are available under `/api/queens`. Interactive "
         "API documentation is available at `/docs`."
     ),
 )
@@ -22,3 +22,4 @@ app.add_middleware(
     allow_headers=["Content-Type"],
 )
 app.include_router(router)
+app.include_router(queens_router)

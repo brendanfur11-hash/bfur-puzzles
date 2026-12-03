@@ -1,13 +1,11 @@
 function Header() {
   return (
     <header className="site-header">
-      <a className="brand" href="/" aria-label="MeowDoku Solver home">
-        <span className="brand-mark" aria-hidden="true">
-          <img src="/cat.png" alt="" />
-        </span>
-        <span className="brand-name">Meow<span>Doku</span></span>
+      <a className="brand" href="/" aria-label="BFur Puzzles home">
+        <span className="brand-mark brand-mark--letters" aria-hidden="true">BF</span>
+        <span className="brand-name">BFur <span>Puzzles</span></span>
         <span className="brand-divider" />
-        <span className="brand-product">SOLVER</span>
+        <span className="brand-product">PUZZLES</span>
       </a>
       <div className="header-status">
         <span className="status-dot" />

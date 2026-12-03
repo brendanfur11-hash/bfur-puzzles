@@ -4,7 +4,28 @@ export interface CellCoordinate {
 }
 
 export type RegionGrid = number[][]
-export type GridEditMode = 'cats' | 'regions'
+export type Cell = CellCoordinate
+export type GameType = 'meowdoku' | 'linkedin-queens'
+export type GridEditMode = 'cats' | 'queens' | 'regions'
+
+export interface Puzzle {
+  game: GameType
+  boardSize: number
+  regions: RegionGrid
+  fixedPieces: Cell[]
+}
+
+export interface Solution {
+  pieces: Cell[]
+}
+
+export interface SolverResponse {
+  solutions: Cell[][]
+  solutionsFound: number
+  maxSolutions: number
+  limited: boolean
+  multipleSolutions: boolean
+}
 
 export type PlacementConflict =
   | 'duplicate'

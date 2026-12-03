@@ -11,8 +11,8 @@ import cv2
 import numpy as np
 from numpy.typing import NDArray
 
-from app.solver.backtracking import solve
 from app.solver.validation import Coordinate, validate_fixed_cats, validate_region_layout
+from app.solvers.meowdoku import solve_meowdoku as solve
 from app.vision.cat_detection import detect_cats
 from app.vision.preprocessing import decode_uploaded_image, preprocess_image
 from app.vision.region_detection import detect_regions, infer_board_size

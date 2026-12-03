@@ -3,15 +3,15 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Sequence
+from typing import Sequence, TypeAlias
 
 import cv2
 import numpy as np
 from numpy.typing import NDArray
 
-Image = NDArray[np.uint8]
-LabColors = NDArray[np.float32]
-GridBoundaries = tuple[Sequence[int], Sequence[int]]
+Image: TypeAlias = NDArray[np.uint8]
+LabColors: TypeAlias = NDArray[np.float32]
+GridBoundaries: TypeAlias = tuple[Sequence[int], Sequence[int]]
 
 
 @dataclass(frozen=True)
@@ -329,6 +329,62 @@ def label_regions(
         )
 
     return labels.reshape(board_size, board_size).tolist()
+
+
+def score_region_assignments(
+    segmentation: CellSegmentation,
+    region_matrix: Sequence[Sequence[int]],
+) -> list[list[float]]:
+    """Estimate per-cell region confidence from the distance to Lab centroids.
+
+    Scores are relative separation margins, not calibrated probabilities. A
+    score near 0.5 means the cell sample is similarly close to another region;
+    substantially higher or lower values indicate a clearer or suspect match.
+    """
+    board_size = segmentation.board_size
+    if len(region_matrix) != board_size or any(
+        not isinstance(row, Sequence) or len(row) != board_size
+        for row in region_matrix
+    ):
+        raise ValueError("Region matrix dimensions must match the board size.")
+
+    values = [label for row in region_matrix for label in row]
+    if any(not isinstance(label, int) or isinstance(label, bool) for label in values):
+        raise ValueError("Region identifiers must be integers.")
+    if (
+        segmentation.lab_colors.shape != (board_size * board_size, 3)
+        or not np.isfinite(segmentation.lab_colors).all()
+    ):
+        raise ValueError("Segmentation must contain one finite Lab color per cell.")
+    labels = np.asarray(values, dtype=np.int32)
+    if labels.size != board_size * board_size:
+        raise ValueError("Region matrix must contain one label per cell.")
+    region_ids = np.unique(labels)
+    if region_ids.size < 2:
+        raise ValueError("At least two regions are required to score assignments.")
+
+    observations = segmentation.lab_colors.astype(np.float64)
+    centroids = np.stack(
+        [observations[labels == region_id].mean(axis=0) for region_id in region_ids]
+    )
+    distances = np.linalg.norm(
+        observations[:, None, :] - centroids[None, :, :], axis=2
+    )
+    region_indices = {region_id: index for index, region_id in enumerate(region_ids)}
+    confidences: list[float] = []
+    for cell_index, label in enumerate(labels):
+        assigned_index = region_indices[label]
+        assigned_distance = distances[cell_index, assigned_index]
+        other_distances = np.delete(distances[cell_index], assigned_index)
+        closest_other_distance = float(other_distances.min())
+        denominator = closest_other_distance + assigned_distance + 1e-8
+        margin = (closest_other_distance - assigned_distance) / denominator
+        confidence = 1 / (1 + np.exp(-4 * margin))
+        confidences.append(float(np.clip(confidence, 0, 1)))
+
+    return np.asarray(confidences, dtype=np.float64).reshape(
+        board_size, board_size
+    ).tolist()
 
 
 def _region_palette(

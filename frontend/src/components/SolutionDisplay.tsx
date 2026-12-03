@@ -1,9 +1,11 @@
-import type { CellCoordinate } from '../types'
+import type { CellCoordinate, GameType } from '../types'
 
 interface SolutionDisplayProps {
+  gameType: GameType
   solutions: CellCoordinate[][]
   selectedSolutionIndex: number
   multipleSolutions: boolean | null
+  limited?: boolean
   onSelectSolution: (index: number) => void
   onTryAnother: () => void
 }
@@ -13,13 +15,17 @@ function coordinateLabel({ row, column }: CellCoordinate) {
 }
 
 function SolutionDisplay({
+  gameType,
   solutions,
   selectedSolutionIndex,
   multipleSolutions,
+  limited = false,
   onSelectSolution,
   onTryAnother,
 }: SolutionDisplayProps) {
   const catCoordinates = solutions[selectedSolutionIndex] ?? []
+  const pieceName = gameType === 'linkedin-queens' ? 'queens' : 'cats'
+  const isQueens = gameType === 'linkedin-queens'
 
   return (
     <aside className="solution-card" aria-labelledby="solution-title">
@@ -38,16 +44,19 @@ function SolutionDisplay({
       </div>
 
       <p className="solution-summary">
-        Every row, column, and colored region has one cat. No neighboring paws.
+        {isQueens
+          ? 'Every row, column, and colored region has one queen. No queens touch.'
+          : 'Every row, column, and colored region has one cat. No neighboring paws.'}
         {multipleSolutions
           ? ' Multiple solutions can point to a misread region; review the board colors before trusting a result. Choose a solution below to preview it.'
           : ''}
+        {limited ? ' The displayed solutions are capped; additional solutions may exist.' : ''}
       </p>
 
       <div className="solution-stats">
         <div>
           <span className="stat-value">{String(catCoordinates.length).padStart(2, '0')}</span>
-          <span className="stat-label">CATS PLACED</span>
+          <span className="stat-label">{isQueens ? 'QUEENS PLACED' : 'CATS PLACED'}</span>
         </div>
       </div>
 
@@ -64,7 +73,7 @@ function SolutionDisplay({
               Solution {index + 1}
             </button>
           ))}
-          {multipleSolutions === true && (
+          {(multipleSolutions === true || limited) && (
             <span className="solution-more-note">Additional solutions may exist.</span>
           )}
         </div>
@@ -73,12 +82,14 @@ function SolutionDisplay({
       <div className="coordinate-section">
         <div className="coordinate-heading">
           <span>SOLUTION COORDINATES</span>
-          <span className="coordinate-count">{catCoordinates.length} cats</span>
+          <span className="coordinate-count">{catCoordinates.length} {pieceName}</span>
         </div>
         <div className="coordinate-list">
           {catCoordinates.map((coordinate) => (
             <span className="coordinate-chip" key={coordinateLabel(coordinate)}>
-              <img className="chip-cat" src="/cat.png" alt="" />
+              {isQueens ? <span className="chip-queen" aria-hidden="true">♛</span> : (
+                <img className="chip-cat" src="/cat.png" alt="" />
+              )}
               {coordinateLabel(coordinate)}
             </span>
           ))}
@@ -87,7 +98,9 @@ function SolutionDisplay({
 
       <div className="solution-footer">
         <span><i /> All puzzle rules satisfied</span>
-        <button type="button" onClick={onTryAnother}>Try another image <span>↗</span></button>
+        <button type="button" onClick={onTryAnother}>
+          {isQueens ? 'Edit another board' : 'Try another image'} <span>↗</span>
+        </button>
       </div>
     </aside>
   )

@@ -1,18 +1,6 @@
 import type { CellCoordinate, RegionGrid } from '../types'
-
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL ??
-  (import.meta.env.DEV ? 'http://localhost:8000' : '')
-
-export class ApiError extends Error {
-  readonly status: number
-
-  constructor(message: string, status: number) {
-    super(message)
-    this.name = 'ApiError'
-    this.status = status
-  }
-}
+import { requestJson } from './apiClient'
+export { ApiError } from './apiClient'
 
 export interface CatConfidence {
   row: number
@@ -36,58 +24,6 @@ export interface GridSolveResponse {
   multiple_solutions: boolean | null
 }
 
-async function requestJson<T>(path: string, init: RequestInit): Promise<T> {
-  let response: Response
-  try {
-    response = await fetch(`${API_BASE_URL}${path}`, init)
-  } catch (error) {
-    if (error instanceof DOMException && error.name === 'AbortError') throw error
-    throw new ApiError(
-      import.meta.env.DEV
-        ? 'Could not reach the MeowDoku backend. Check that it is running at localhost:8000.'
-        : 'Could not reach the MeowDoku backend. Check your connection and try again.',
-      0,
-    )
-  }
-
-  let body: unknown
-  try {
-    body = await response.json()
-  } catch {
-    throw new ApiError(
-      response.ok
-        ? 'The backend returned an unreadable response.'
-        : `The request failed with status ${response.status}.`,
-      response.status,
-    )
-  }
-
-  if (!response.ok) {
-    const detail =
-      typeof body === 'object' && body !== null && 'detail' in body
-        ? body.detail
-        : undefined
-    const message =
-      typeof detail === 'string'
-        ? detail
-        : Array.isArray(detail)
-          ? detail
-              .map((item) =>
-                typeof item === 'object' &&
-                item !== null &&
-                'msg' in item &&
-                typeof item.msg === 'string'
-                  ? item.msg
-                  : 'Invalid request.',
-              )
-              .join(' ')
-          : `The request failed with status ${response.status}.`
-    throw new ApiError(message, response.status)
-  }
-
-  return body as T
-}
-
 export function recognizePuzzle(
   image: File,
   boardSize: number | null,
@@ -103,7 +39,7 @@ export function recognizePuzzle(
     method: 'POST',
     body: formData,
     signal,
-  })
+  }, 'MeowDoku')
 }
 
 export function solveCorrectedGrid(
@@ -120,5 +56,5 @@ export function solveCorrectedGrid(
       solution_limit: 10,
     }),
     signal,
-  })
+  }, 'MeowDoku')
 }

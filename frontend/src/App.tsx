@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { CellCoordinate, GridEditMode, RegionGrid } from './types'
+import type { CellCoordinate, GameType, GridEditMode, RegionGrid } from './types'
 import {
   ApiError,
   recognizePuzzle,
@@ -10,8 +10,10 @@ import {
   validateRegionGrid,
 } from './gridValidation'
 import Header from './components/Header'
+import GameSelector from './components/GameSelector'
 import ImageUpload from './components/ImageUpload'
 import PuzzleGrid from './components/PuzzleGrid'
+import QueensWorkspace from './components/QueensWorkspace'
 import SolutionDisplay from './components/SolutionDisplay'
 import './App.css'
 
@@ -41,6 +43,7 @@ function conflictDescription(conflicts: ReturnType<typeof findPlacementConflicts
 }
 
 function App() {
+  const [selectedGame, setSelectedGame] = useState<GameType>('meowdoku')
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [boardSize, setBoardSize] = useState<number | null>(null)
@@ -262,6 +265,15 @@ function App() {
       <Header />
 
       <main className="page-content">
+        <GameSelector
+          selectedGame={selectedGame}
+          onSelect={(game) => {
+            cancelRequest()
+            setSelectedGame(game)
+          }}
+        />
+        {selectedGame === 'linkedin-queens' ? <QueensWorkspace /> : (
+        <>
         <section className="hero-section" aria-labelledby="page-title">
           <div className="hero-copy">
             <h1 id="page-title">MeowDoku Solver</h1>
@@ -433,13 +445,14 @@ function App() {
                 )}
 
                 <PuzzleGrid
+                  gameType="meowdoku"
                   regionGrid={regionGrid}
                   regionColors={regionColors}
-                  detectedCats={detectedCats}
-                  knownCats={knownCats}
-                  userConfirmedCats={userConfirmedCats}
-                  uncertainCats={uncertainCats}
-                  solutionCats={solution}
+                  recognizedPieces={detectedCats}
+                  fixedPieces={knownCats}
+                  userConfirmedPieces={userConfirmedCats}
+                  uncertainPieces={uncertainCats}
+                  solutionPieces={solution}
                   editMode={editMode}
                   conflicts={placementConflicts}
                   invalidRegionCells={regionValidation.invalidCells}
@@ -474,6 +487,7 @@ function App() {
 
               {phase === 'solved' ? (
                 <SolutionDisplay
+                  gameType="meowdoku"
                   solutions={solutions}
                   selectedSolutionIndex={selectedSolutionIndex}
                   multipleSolutions={multipleSolutions}
@@ -554,8 +568,10 @@ function App() {
         )}
 
         <footer className="page-footer">
-          <span>MEOWDOKU <i>·</i> SOLVER</span>
+          <span>BFUR <i>·</i> PUZZLES</span>
         </footer>
+        </>
+        )}
       </main>
     </div>
   )

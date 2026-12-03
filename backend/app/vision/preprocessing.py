@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import BinaryIO
+from typing import BinaryIO, TypeAlias
 
 import cv2
 import numpy as np
 from numpy.typing import NDArray
 
-Image = NDArray[np.uint8]
-Point = NDArray[np.float32]
+Image: TypeAlias = NDArray[np.uint8]
+Point: TypeAlias = NDArray[np.float32]
 
 
 @dataclass(frozen=True)

@@ -1359,6 +1359,139 @@
   background: rgb(220 91 105 / 7%);
 }
 
+.brand-mark--letters {
+  color: #211d38;
+  background: linear-gradient(135deg, #c0b5ff, #a99bfa);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+}
+
+.game-selector {
+  display: inline-flex;
+  gap: 5px;
+  margin-bottom: 24px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: rgb(18 20 32 / 65%);
+}
+
+.game-selector button {
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: #9297aa;
+  background: transparent;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.game-selector button.is-selected {
+  border-color: #504b70;
+  color: #e2ddff;
+  background: rgb(164 149 255 / 13%);
+}
+
+.game-selector button:focus-visible,
+.secondary-button:focus-visible {
+  outline: 2px solid #c5baff;
+  outline-offset: 2px;
+}
+
+.queens-setup-actions {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+.secondary-button {
+  min-height: 43px;
+  padding: 0 15px;
+  border: 1px solid #494a60;
+  border-radius: 9px;
+  color: #c4c6d1;
+  background: #222435;
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.secondary-button:hover:not(:disabled) {
+  border-color: #8779d6;
+  color: #e2ddff;
+}
+
+.secondary-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+}
+
+.queen-marker {
+  color: #25213a;
+  font-size: clamp(16px, 3.2vw, 28px);
+  font-weight: 800;
+  line-height: 1;
+  text-shadow: 0 1px 2px rgb(255 255 255 / 45%);
+}
+
+.queen-marker.cat-marker--solution {
+  color: #116447;
+}
+
+.legend-queen {
+  display: inline-grid;
+  width: 21px;
+  height: 21px;
+  place-items: center;
+  border: 1px solid #715bc2;
+  border-radius: 50%;
+  color: #ded8ff;
+  font-size: 15px;
+  font-style: normal;
+  line-height: 1;
+}
+
+.legend-queen--solution {
+  border-color: #16815e;
+  color: #a7e6ce;
+}
+
+.legend-region-uncertain {
+  width: 13px;
+  height: 13px;
+  border: 1px solid #f0bd76;
+  border-radius: 3px;
+  background: rgb(240 189 118 / 18%);
+}
+
+.debug-preview {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: #b6aaff;
+  background: rgb(18 20 32 / 45%);
+  font-size: 10px;
+}
+
+.debug-preview summary {
+  cursor: pointer;
+}
+
+.debug-preview img {
+  display: block;
+  width: min(100%, 480px);
+  margin: 12px auto 0;
+  border-radius: 6px;
+}
+
+.chip-queen {
+  color: #c3b4ff;
+  font-size: 14px;
+  line-height: 1;
+}
+
 .validation-messages p {
   margin: 2px 0;
 }
