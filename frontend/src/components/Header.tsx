@@ -5,13 +5,13 @@ function Header() {
         <span className="brand-mark" aria-hidden="true">
           <img src="/cat.png" alt="" />
         </span>
-        <span className="brand-name">meow<span>doku</span></span>
+        <span className="brand-name">Meow<span>Doku</span></span>
         <span className="brand-divider" />
         <span className="brand-product">SOLVER</span>
       </a>
       <div className="header-status">
         <span className="status-dot" />
-        <span>PUZZLE STUDIO</span>
+        <span>BFur Puzzles</span>
       </div>
     </header>
   )

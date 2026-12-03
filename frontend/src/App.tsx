@@ -276,7 +276,7 @@ function App() {
           <div className="workspace-heading">
             <div>
               <div className="section-kicker">STEP 01 <span>·</span> GET STARTED</div>
-              <h2 id="upload-heading">Bring your puzzle</h2>
+              <h2 id="upload-heading">Upload Your Puzzle</h2>
               <p>Upload a screenshot and let the solver detect its size, or select it manually.</p>
             </div>
             <label className="board-size-select">
@@ -342,10 +342,10 @@ function App() {
             <div className="results-heading">
               <div>
                 <div className="section-kicker">
-                  STEP 02 <span>·</span> {phase === 'solved' ? 'YOUR RESULTS' : 'REVIEW & CORRECT'}
+                  STEP 02 <span>·</span> {phase === 'solved' ? 'Solver' : 'REVIEW & CORRECT'}
                 </div>
                 <h2 id="results-heading">
-                  {phase === 'solved' ? 'Puzzle, meet solution.' : 'Check the recognized board.'}
+                  {phase === 'solved' ? 'Results:' : 'Check the recognized board.'}
                 </h2>
               </div>
               <span className={`result-badge${phase === 'solved' ? '' : ' result-badge--review'}`}>
@@ -364,7 +364,7 @@ function App() {
               <div className="result-board-card">
                 <div className="card-title-row">
                   <div>
-                    <h3>Mapped board</h3>
+                    <h3>Board</h3>
                     <p>
                       {editMode === 'cats'
                         ? 'Click cells to add or remove known cats.'
