@@ -258,10 +258,6 @@ function App() {
       <main className="page-content">
         <section className="hero-section" aria-labelledby="page-title">
           <div className="hero-copy">
-            <div className="eyebrow">
-              <span className="eyebrow-mark" aria-hidden="true">✦</span>
-              YOUR PUZZLE, PAW-SOLVED
-            </div>
             <h1 id="page-title">MeowDoku Solver</h1>
             <p className="hero-description">
               Upload a screenshot of your MeowDoku puzzle, review the recognized
@@ -269,7 +265,7 @@ function App() {
             </p>
             <div className="hero-note">
               <span className="note-icon" aria-hidden="true">◎</span>
-              <span>Recognition and solving run through your local backend</span>
+              <span>Recognition and solving run through the backend</span>
             </div>
           </div>
 
@@ -553,7 +549,6 @@ function App() {
         )}
 
         <footer className="page-footer">
-          <span>Made for curious minds &amp; clever cats.</span>
           <span>MEOWDOKU <i>·</i> SOLVER</span>
         </footer>
       </main>
