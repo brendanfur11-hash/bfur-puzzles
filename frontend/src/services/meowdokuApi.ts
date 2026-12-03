@@ -1,6 +1,8 @@
 import type { CellCoordinate, RegionGrid } from '../types'
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000'
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL ??
+  (import.meta.env.DEV ? 'http://localhost:8000' : '')
 
 export class ApiError extends Error {
   readonly status: number
@@ -40,7 +42,9 @@ async function requestJson<T>(path: string, init: RequestInit): Promise<T> {
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') throw error
     throw new ApiError(
-      'Could not reach the MeowDoku backend. Check that it is running at localhost:8000.',
+      import.meta.env.DEV
+        ? 'Could not reach the MeowDoku backend. Check that it is running at localhost:8000.'
+        : 'Could not reach the MeowDoku backend. Check your connection and try again.',
       0,
     )
   }
