@@ -4,7 +4,6 @@ interface SolutionDisplayProps {
   solutions: CellCoordinate[][]
   selectedSolutionIndex: number
   multipleSolutions: boolean | null
-  confidenceScores: number[]
   onSelectSolution: (index: number) => void
   onTryAnother: () => void
 }
@@ -17,18 +16,10 @@ function SolutionDisplay({
   solutions,
   selectedSolutionIndex,
   multipleSolutions,
-  confidenceScores,
   onSelectSolution,
   onTryAnother,
 }: SolutionDisplayProps) {
   const catCoordinates = solutions[selectedSolutionIndex] ?? []
-  const averageConfidence = confidenceScores.length
-    ? Math.round(
-        (confidenceScores.reduce((total, score) => total + score, 0) /
-          confidenceScores.length) *
-          100,
-      )
-    : null
 
   return (
     <aside className="solution-card" aria-labelledby="solution-title">
@@ -57,12 +48,6 @@ function SolutionDisplay({
         <div>
           <span className="stat-value">{String(catCoordinates.length).padStart(2, '0')}</span>
           <span className="stat-label">CATS PLACED</span>
-        </div>
-        <div>
-          <span className="stat-value">
-            {averageConfidence === null ? '—' : `${averageConfidence}%`}
-          </span>
-          <span className="stat-label">DETECTION SCORE</span>
         </div>
       </div>
 
@@ -93,7 +78,7 @@ function SolutionDisplay({
         <div className="coordinate-list">
           {catCoordinates.map((coordinate) => (
             <span className="coordinate-chip" key={coordinateLabel(coordinate)}>
-              <img className="chip-cat" src="/cat.jpg" alt="" />
+              <img className="chip-cat" src="/cat.png" alt="" />
               {coordinateLabel(coordinate)}
             </span>
           ))}

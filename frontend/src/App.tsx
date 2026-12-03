@@ -55,7 +55,6 @@ function App() {
   const [knownCats, setKnownCats] = useState<CellCoordinate[]>([])
   const [userConfirmedCats, setUserConfirmedCats] = useState<CellCoordinate[]>([])
   const [uncertainCats, setUncertainCats] = useState<CellCoordinate[]>([])
-  const [confidenceScores, setConfidenceScores] = useState<number[]>([])
   const [warnings, setWarnings] = useState<string[]>([])
   const [editMode, setEditMode] = useState<GridEditMode>('cats')
   const [solutions, setSolutions] = useState<CellCoordinate[][]>([])
@@ -73,7 +72,6 @@ function App() {
     setKnownCats([])
     setUserConfirmedCats([])
     setUncertainCats([])
-    setConfidenceScores([])
     setWarnings([])
     setSolutions([])
     setSelectedSolutionIndex(0)
@@ -142,7 +140,6 @@ function App() {
       setKnownCats(result.detected_cats)
       setUserConfirmedCats([])
       setUncertainCats(result.uncertain_cats)
-      setConfidenceScores(result.cat_confidences.map(({ confidence }) => confidence))
       setWarnings(result.warnings)
       setPhase('editing')
     } catch (error) {
@@ -325,7 +322,7 @@ function App() {
                 </>
               ) : (
                 <>
-                  Recognize puzzle
+                  Start
                   <span className="button-arrow" aria-hidden="true">→</span>
                 </>
               )}
@@ -418,20 +415,17 @@ function App() {
 
                 {editMode === 'regions' && (
                   <div className="region-palette" role="group" aria-label="Choose a region to paint">
-                    <span>PAINT REGION</span>
                     <div className="region-palette-options">
                       {regionColors.map((color, regionId) => (
                         <button
-                          aria-label={`Paint region ${regionId + 1}`}
+                          aria-label={`Choose color for region ${regionId + 1}`}
                           aria-pressed={selectedRegionId === regionId}
                           className={selectedRegionId === regionId ? 'is-selected' : ''}
                           key={regionId}
                           onClick={() => setSelectedRegionId(regionId)}
                           style={{ backgroundColor: color }}
                           type="button"
-                        >
-                          R{String(regionId + 1).padStart(2, '0')}
-                        </button>
+                        />
                       ))}
                     </div>
                   </div>
@@ -451,11 +445,19 @@ function App() {
                   onCellPress={handleCellPress}
                 />
                 <div className="board-legend">
-                  <span><img className="legend-cat-image" src="/cat.jpg" alt="" /> Detected clue</span>
-                  <span><img className="legend-cat-image" src="/cat.jpg" alt="" /> User-confirmed</span>
-                  <span><i className="legend-detected">×</i> Detected, removed</span>
+                  <span>
+                    <span className="legend-cat-marker legend-cat-marker--confirmed">
+                      <img src="/cat.png" alt="" />
+                    </span>
+                    User-confirmed
+                  </span>
                   <span><i className="legend-uncertain">?</i> Uncertain</span>
-                  <span><img className="legend-cat-image" src="/cat.jpg" alt="" /> Solver placement</span>
+                  <span>
+                    <span className="legend-cat-marker legend-cat-marker--solution">
+                      <img src="/cat.png" alt="" />
+                    </span>
+                    Solver placement
+                  </span>
                   <span><i className="legend-region" /> Colored region</span>
                 </div>
 
@@ -474,7 +476,6 @@ function App() {
                   solutions={solutions}
                   selectedSolutionIndex={selectedSolutionIndex}
                   multipleSolutions={multipleSolutions}
-                  confidenceScores={confidenceScores}
                   onSelectSolution={setSelectedSolutionIndex}
                   onTryAnother={handleTryAnother}
                 />

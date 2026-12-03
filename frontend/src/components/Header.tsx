@@ -3,7 +3,7 @@ function Header() {
     <header className="site-header">
       <a className="brand" href="/" aria-label="MeowDoku Solver home">
         <span className="brand-mark" aria-hidden="true">
-          <img src="/cat.jpg" alt="" />
+          <img src="/cat.png" alt="" />
         </span>
         <span className="brand-name">meow<span>doku</span></span>
         <span className="brand-divider" />

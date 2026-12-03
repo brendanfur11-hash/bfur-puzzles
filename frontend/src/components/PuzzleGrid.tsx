@@ -113,9 +113,9 @@ function PuzzleGrid({
                 ? [...cellConflicts].map((conflict) => CONFLICT_LABELS[conflict]).join(', ')
                 : ''
               const markerClass = isKnown
-                ? isUserConfirmed || !isDetected
+                ? isUserConfirmed
                   ? 'cat-marker--confirmed'
-                  : 'cat-marker--detected'
+                  : 'cat-marker--plain'
                 : isSolution
                   ? 'cat-marker--solution'
                   : 'cat-marker--uncertain'
@@ -151,7 +151,7 @@ function PuzzleGrid({
                   title={[
                     `Row ${rowIndex + 1}, ${columnName(columnIndex)}${conflictText ? `: ${conflictText}` : ''}`,
                     editMode === 'regions'
-                      ? 'Click to cycle the region ID.'
+                      ? 'Click to apply the selected region color.'
                       : 'Click to toggle a known cat.',
                   ].join(' ')}
                   style={{
@@ -162,7 +162,7 @@ function PuzzleGrid({
                   {isKnown || isDetected || isUncertain || isSolution ? (
                     <span className={`cat-marker ${markerClass}`} aria-hidden="true">
                       {hasCatImage ? (
-                        <img className="cat-marker-image" src="/cat.jpg" alt="" />
+                        <img className="cat-marker-image" src="/cat.png" alt="" />
                       ) : markerText}
                     </span>
                   ) : null}
