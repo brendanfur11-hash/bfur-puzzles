@@ -33,6 +33,19 @@ def test_solves_valid_six_by_six_board() -> None:
     assert validate_solution(SIX_BY_SIX_REGIONS, solutions[0])
 
 
+def test_solves_valid_twelve_by_twelve_board() -> None:
+    regions = [[row for _ in range(12)] for row in range(12)]
+    fixed = [
+        (row, column)
+        for row, column in enumerate([0, 2, 4, 6, 8, 10, 1, 3, 5, 7, 9, 11])
+    ]
+
+    solutions = solve(regions, fixed_cats=fixed, limit=1)
+
+    assert solutions == [fixed]
+    assert validate_solution(regions, solutions[0])
+
+
 def test_solves_board_with_unequal_region_sizes() -> None:
     regions = [
         [row for _ in range(4)]

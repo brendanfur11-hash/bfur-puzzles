@@ -18,6 +18,7 @@ from app.vision.preprocessing import decode_uploaded_image, preprocess_image
 from app.vision.region_detection import detect_regions
 
 Image = NDArray[np.uint8]
+MAX_BOARD_SIZE = 12
 
 
 class PuzzleProcessingError(Exception):
@@ -162,8 +163,8 @@ def recognize_screenshot(
     The board size is supplied by the caller because the current image pipeline
     detects the board outline but does not infer the number of rows and columns.
     """
-    if not 1 <= board_size <= 16:
-        raise ValueError("Board size must be between 1 and 16.")
+    if not 1 <= board_size <= MAX_BOARD_SIZE:
+        raise ValueError(f"Board size must be between 1 and {MAX_BOARD_SIZE}.")
 
     try:
         preprocessing = preprocess_image(image_bytes)
@@ -178,39 +179,55 @@ def recognize_screenshot(
     except ValueError as error:
         raise InvalidRegionLayoutError(str(error)) from error
 
-    templates = _load_cat_templates(_configured_template_directory())
-    cells = []
-    for row in range(board_size):
-        cell_row = []
-        for column in range(board_size):
-            x0, y0, x1, y1 = recognition.segmentation.cell_bounds[
-                row * board_size + column
-            ]
-            cell_row.append(preprocessing.corrected[y0:y1, x0:x1].copy())
-        cells.append(cell_row)
+    warnings: list[str] = []
+    detected_cats: list[Coordinate] = []
+    cat_confidences: dict[Coordinate, float] = {}
+    uncertain_cats: list[Coordinate] = []
 
     try:
-        cat_result = detect_cats(cells, templates)
-    except ValueError as error:
-        raise CatTemplatesUnavailableError(
-            f"Could not use configured cat templates: {error}"
-        ) from error
-
-    warnings: list[str] = []
-    if cat_result.uncertain_cells:
-        coordinates = ", ".join(
-            f"({row}, {column})" for row, column in cat_result.uncertain_cells
-        )
+        templates = _load_cat_templates(_configured_template_directory())
+    except CatTemplatesUnavailableError:
         warnings.append(
-            "Cat recognition was uncertain for zero-based cell coordinates "
-            f"{coordinates}; those cells were not treated as fixed cats."
+            "Cat templates are not configured, so only the board and colored "
+            "regions were recognized. Add known cats manually before solving."
         )
+    else:
+        cells = []
+        for row in range(board_size):
+            cell_row = []
+            for column in range(board_size):
+                x0, y0, x1, y1 = recognition.segmentation.cell_bounds[
+                    row * board_size + column
+                ]
+                cell_row.append(preprocessing.corrected[y0:y1, x0:x1].copy())
+            cells.append(cell_row)
+
+        try:
+            cat_result = detect_cats(cells, templates)
+        except ValueError as error:
+            warnings.append(
+                "Automatic cat recognition failed; the board and colored regions "
+                f"are available for manual review. ({error})"
+            )
+        else:
+            detected_cats = cat_result.cat_coordinates
+            cat_confidences = cat_result.confidence_scores
+            uncertain_cats = cat_result.uncertain_cells
+            if cat_result.uncertain_cells:
+                coordinates = ", ".join(
+                    f"({row}, {column})"
+                    for row, column in cat_result.uncertain_cells
+                )
+                warnings.append(
+                    "Cat recognition was uncertain for zero-based cell coordinates "
+                    f"{coordinates}; those cells were not treated as fixed cats."
+                )
 
     return PuzzleRecognitionResult(
         region_grid=recognition.region_matrix,
-        detected_cats=cat_result.cat_coordinates,
-        cat_confidences=cat_result.confidence_scores,
-        uncertain_cats=cat_result.uncertain_cells,
+        detected_cats=detected_cats,
+        cat_confidences=cat_confidences,
+        uncertain_cats=uncertain_cats,
         warnings=warnings,
     )
 
@@ -226,9 +243,14 @@ def solve_corrected_grid(
         raise ValueError("Solution limit must be between 1 and 100.")
 
     try:
-        validate_region_layout(region_grid)
+        board_size = validate_region_layout(region_grid)
     except ValueError as error:
         raise InvalidRegionLayoutError(str(error)) from error
+
+    if board_size > MAX_BOARD_SIZE:
+        raise InvalidRegionLayoutError(
+            f"Board size cannot exceed {MAX_BOARD_SIZE}."
+        )
 
     if not validate_fixed_cats(region_grid, known_cats):
         raise InvalidCatPlacementsError(

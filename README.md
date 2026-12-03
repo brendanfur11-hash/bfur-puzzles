@@ -1,6 +1,6 @@
 # MeowDoku Solver
 
-Upload a MeowDoku screenshot, review the detected regions and cats, correct the board, and find valid solutions.
+Upload a MeowDoku screenshot, review its detected board and colored regions, add or correct cat clues, and find valid solutions. The interface supports boards from 4x4 through 12x12; select the image's board size before recognition.
 
 ## Run locally
 
@@ -20,7 +20,7 @@ npm run dev
 
 Run backend tests from `backend/` with `python -m pytest`.
 
-Cat recognition requires reference images in `backend/sample_images/cat_templates/` or in the directory set by `MEOWDOKU_CAT_TEMPLATES_DIR`.
+Board and region detection do not require templates. Cat recognition is optional and uses reference images in `backend/sample_images/cat_templates/` or in the directory set by `MEOWDOKU_CAT_TEMPLATES_DIR`. Without templates, recognition returns the board and regions with a warning; add known cats manually in the grid editor.
 
 ## Deploy
 

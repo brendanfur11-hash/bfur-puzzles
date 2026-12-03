@@ -14,6 +14,7 @@ from app.services.meowdoku import (
     InvalidCatPlacementsError,
     InvalidImageError,
     InvalidRegionLayoutError,
+    MAX_BOARD_SIZE,
     PuzzleRecognitionResult,
     PuzzleProcessingError,
     UnsolvablePuzzleError,
@@ -146,15 +147,14 @@ def health_check() -> HealthResponse:
     summary="Recognize a MeowDoku screenshot without solving it",
     description=(
         "Upload a screenshot and board size to review the detected region grid "
-        "and cat clues. Recognition is returned even if the detected cats conflict "
-        "or the board has no solution, so the user can correct it before solving."
+        "and cat clues. Cat templates are optional; without them, the board and "
+        "regions are returned with a warning and cat clues can be entered manually."
     ),
     responses={
         400: {"description": "Empty upload or invalid image data."},
         413: {"description": "Image exceeds the upload size limit."},
         415: {"description": "Unsupported image media type."},
         422: {"description": "Grid not detected or invalid region layout."},
-        503: {"description": "Cat reference templates are not configured or usable."},
     },
 )
 async def recognize_meowdoku(
@@ -164,7 +164,11 @@ async def recognize_meowdoku(
     ],
     board_size: Annotated[
         int,
-        Form(ge=1, le=16, description="Number of rows and columns in the puzzle."),
+        Form(
+            ge=1,
+            le=MAX_BOARD_SIZE,
+            description=f"Number of rows and columns (up to {MAX_BOARD_SIZE}).",
+        ),
     ],
 ) -> RecognitionResponse:
     """Return image recognition results for review, without attempting to solve."""
@@ -196,8 +200,8 @@ async def recognize_meowdoku(
     summary="Recognize and solve a MeowDoku screenshot",
     description=(
         "Submit the screenshot, known board size, and optional solution limit as "
-        "multipart form data. Cat templates are loaded from "
-        "`MEOWDOKU_CAT_TEMPLATES_DIR` or `backend/sample_images/cat_templates`."
+        "multipart form data. Cat templates are optional; if they are unavailable, "
+        "the board and regions are recognized without cat clues."
     ),
     responses={
         400: {"description": "Empty upload or invalid image data."},
@@ -208,7 +212,6 @@ async def recognize_meowdoku(
                 "Grid not detected, invalid region layout, or unsolvable puzzle."
             )
         },
-        503: {"description": "Cat reference templates are not configured or usable."},
     },
 )
 async def solve_meowdoku(
@@ -220,8 +223,8 @@ async def solve_meowdoku(
         int,
         Form(
             ge=1,
-            le=16,
-            description="Number of rows and columns in the puzzle.",
+            le=MAX_BOARD_SIZE,
+            description=f"Number of rows and columns (up to {MAX_BOARD_SIZE}).",
         ),
     ],
     solution_limit: Annotated[

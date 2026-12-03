@@ -17,7 +17,7 @@ import './App.css'
 
 type AppPhase = 'idle' | 'recognizing' | 'editing' | 'solving' | 'solved'
 
-const BOARD_SIZES = [4, 5, 6, 7, 8, 9, 10]
+const BOARD_SIZES = [4, 5, 6, 7, 8, 9, 10, 11, 12]
 
 function sameCoordinate(first: CellCoordinate, second: CellCoordinate) {
   return first.row === second.row && first.column === second.column
@@ -260,8 +260,8 @@ function App() {
           <div className="hero-copy">
             <h1 id="page-title">MeowDoku Solver</h1>
             <p className="hero-description">
-              Upload a screenshot of your MeowDoku puzzle, review the recognized
-              cats and colored regions, then solve the corrected board.
+              Upload a screenshot of your MeowDoku puzzle, review its colored
+              regions, add any known cats, then solve the corrected board.
             </p>
             <div className="hero-note">
               <span className="note-icon" aria-hidden="true">◎</span>
@@ -303,7 +303,7 @@ function App() {
             <div>
               <div className="section-kicker">STEP 01 <span>·</span> GET STARTED</div>
               <h2 id="upload-heading">Bring your puzzle</h2>
-              <p>Drop in a screenshot and we’ll map it for you to review.</p>
+              <p>Choose the board size, then upload a screenshot to map its regions.</p>
             </div>
             <label className="board-size-select">
               <span>BOARD SIZE</span>
@@ -360,7 +360,7 @@ function App() {
           {phase === 'recognizing' && (
             <div className="processing-status" role="status" aria-live="polite">
               <span className="processing-pulse" />
-              Finding the regions and checking every row…
+              Finding the board and colored regions…
             </div>
           )}
         </section>
@@ -480,8 +480,8 @@ function App() {
                   <span className="solution-kicker">READY WHEN YOU ARE</span>
                   <h3>Review, then solve</h3>
                   <p>
-                    Confirm or remove detected cats, and cycle any cell through
-                    region IDs if the colors were misread.
+                    Add or remove known cats, and cycle any cell through region
+                    IDs if the colors were misread.
                   </p>
                   <div className="recognition-summary">
                     <span><strong>{detectedCats.length}</strong> detected cats</span>
@@ -538,7 +538,7 @@ function App() {
             <span className="step-divider" aria-hidden="true" />
             <div className="step-item">
               <span className="step-number">02</span>
-              <span><strong>Recognize</strong><small>Map cats and color regions</small></span>
+              <span><strong>Recognize</strong><small>Map the board and regions</small></span>
             </div>
             <span className="step-divider" aria-hidden="true" />
             <div className="step-item">

@@ -1,3 +1,4 @@
+from pathlib import Path
 from types import SimpleNamespace
 
 import cv2
@@ -93,6 +94,51 @@ def make_puzzle_image() -> bytes:
     return encoded.tobytes()
 
 
+def make_colored_board_image(board_size: int) -> bytes:
+    cell_size = 36
+    board_start = 24
+    board_width = cell_size * board_size
+    image_size = board_width + 2 * board_start
+    image = np.full((image_size, image_size, 3), 255, dtype=np.uint8)
+    hsv_palette = np.zeros((1, board_size, 3), dtype=np.uint8)
+    hsv_palette[0, :, 0] = np.linspace(
+        0, 179, board_size, endpoint=False, dtype=np.uint8
+    )
+    hsv_palette[0, :, 1] = 200
+    hsv_palette[0, :, 2] = 220
+    palette = cv2.cvtColor(hsv_palette, cv2.COLOR_HSV2BGR)[0]
+
+    for row in range(board_size):
+        for column in range(board_size):
+            x0 = board_start + column * cell_size
+            y0 = board_start + row * cell_size
+            region = (row + column) % board_size
+            image[y0 + 1 : y0 + cell_size - 1, x0 + 1 : x0 + cell_size - 1] = (
+                palette[region]
+            )
+
+    for line in range(board_size + 1):
+        coordinate = board_start + line * cell_size
+        cv2.line(
+            image,
+            (coordinate, board_start),
+            (coordinate, board_start + board_width),
+            (0, 0, 0),
+            2,
+        )
+        cv2.line(
+            image,
+            (board_start, coordinate),
+            (board_start + board_width, coordinate),
+            (0, 0, 0),
+            2,
+        )
+
+    success, encoded = cv2.imencode(".png", image)
+    assert success
+    return encoded.tobytes()
+
+
 def test_service_runs_vision_recognition_and_solver_pipeline(
     tmp_path, monkeypatch
 ) -> None:
@@ -134,7 +180,11 @@ def test_service_reports_invalid_images_and_missing_grids() -> None:
 def test_recognition_returns_conflicting_cat_candidates_for_user_correction(
     monkeypatch,
 ) -> None:
-    monkeypatch.setattr(meowdoku, "_load_cat_templates", lambda _: ())
+    monkeypatch.setattr(
+        meowdoku,
+        "_load_cat_templates",
+        lambda _: (np.zeros((20, 20, 3), dtype=np.uint8),),
+    )
     monkeypatch.setattr(
         meowdoku,
         "detect_cats",
@@ -148,3 +198,45 @@ def test_recognition_returns_conflicting_cat_candidates_for_user_correction(
     result = recognize_screenshot(make_puzzle_image(), board_size=4)
 
     assert result.detected_cats == [(0, 0), (0, 1)]
+
+
+def test_recognition_detects_12_by_12_board_without_cat_templates(
+    tmp_path, monkeypatch
+) -> None:
+    monkeypatch.setattr(
+        meowdoku,
+        "_configured_template_directory",
+        lambda: str(tmp_path / "missing-templates"),
+    )
+
+    result = recognize_screenshot(make_colored_board_image(12), board_size=12)
+
+    assert validate_region_layout(result.region_grid) == 12
+    assert result.detected_cats == []
+    assert result.cat_confidences == {}
+    assert result.uncertain_cats == []
+    assert any(
+        "only the board and colored regions" in warning for warning in result.warnings
+    )
+
+
+def test_uploaded_corpus_image_recognizes_without_cat_templates(
+    tmp_path, monkeypatch
+) -> None:
+    monkeypatch.setattr(
+        meowdoku,
+        "_configured_template_directory",
+        lambda: str(tmp_path / "missing-templates"),
+    )
+    image_path = Path(__file__).parent / "testphotos" / "IMG_5992.png"
+
+    result = recognize_screenshot(image_path.read_bytes(), board_size=8)
+
+    assert validate_region_layout(result.region_grid) == 8
+    assert result.detected_cats == []
+    assert any("Add known cats manually" in warning for warning in result.warnings)
+
+
+def test_recognition_rejects_board_sizes_above_12() -> None:
+    with pytest.raises(ValueError, match="between 1 and 12"):
+        recognize_screenshot(b"not an image", board_size=13)

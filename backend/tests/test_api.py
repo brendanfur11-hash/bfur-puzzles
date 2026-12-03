@@ -56,6 +56,44 @@ def test_recognize_endpoint_returns_conflicting_detections_for_review(monkeypatc
     assert "solutions" not in response.json()
 
 
+def test_recognize_endpoint_accepts_12_by_12_board(monkeypatch) -> None:
+    region_grid = [
+        [(row + column) % 12 for column in range(12)]
+        for row in range(12)
+    ]
+    monkeypatch.setattr(
+        routes,
+        "recognize_screenshot",
+        lambda image_bytes, *, board_size: PuzzleRecognitionResult(
+            region_grid=region_grid,
+            detected_cats=[],
+            cat_confidences={},
+            uncertain_cats=[],
+            warnings=[],
+        ),
+    )
+
+    response = client.post(
+        "/api/meowdoku/recognize",
+        files={"image": ("puzzle.png", b"puzzle image", "image/png")},
+        data={"board_size": "12"},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["board_size"] == 12
+    assert len(response.json()["recognized_grid"]) == 12
+
+
+def test_recognize_endpoint_rejects_board_sizes_above_12() -> None:
+    response = client.post(
+        "/api/meowdoku/recognize",
+        files={"image": ("puzzle.png", b"puzzle image", "image/png")},
+        data={"board_size": "13"},
+    )
+
+    assert response.status_code == 422
+
+
 def test_solve_endpoint_returns_recognition_and_solution(monkeypatch) -> None:
     def fake_solve_screenshot(
         image_bytes: bytes, *, board_size: int, solution_limit: int
@@ -207,6 +245,23 @@ def test_solve_grid_endpoint_returns_multiple_solutions(monkeypatch) -> None:
     assert response.json()["multiple_solutions"] is True
     assert len(response.json()["solutions"]) == 2
     assert response.json()["solution"] == response.json()["solutions"][0]
+
+
+def test_solve_grid_endpoint_rejects_board_sizes_above_12() -> None:
+    board_size = 13
+    response = client.post(
+        "/api/meowdoku/solve-grid",
+        json={
+            "region_grid": [
+                [(row + column) % board_size for column in range(board_size)]
+                for row in range(board_size)
+            ],
+            "known_cats": [],
+        },
+    )
+
+    assert response.status_code == 422
+    assert "cannot exceed 12" in response.json()["detail"]
 
 
 def test_solve_grid_endpoint_reports_real_puzzle_ambiguity() -> None:

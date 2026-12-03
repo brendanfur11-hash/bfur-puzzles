@@ -31,6 +31,8 @@ const REGION_COLORS = [
   '#efc3b9',
   '#c2d4eb',
   '#e5c7f1',
+  '#d8e7c2',
+  '#f0d1cb',
 ]
 
 const CONFLICT_LABELS: Record<PlacementConflict, string> = {

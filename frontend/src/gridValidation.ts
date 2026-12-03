@@ -21,8 +21,8 @@ export function validateRegionGrid(regionGrid: RegionGrid): RegionGridValidation
   const errors: string[] = []
   const invalidCells = new Set<string>()
 
-  if (boardSize < 4 || boardSize > 10) {
-    errors.push('Board size must be between 4×4 and 10×10.')
+  if (boardSize < 4 || boardSize > 12) {
+    errors.push('Board size must be between 4×4 and 12×12.')
   }
   if (regionGrid.some((row) => row.length !== boardSize)) {
     errors.push('The region grid must be square.')
@@ -53,15 +53,6 @@ export function validateRegionGrid(regionGrid: RegionGrid): RegionGridValidation
 
   if (regionCells.size !== boardSize) {
     errors.push(`The grid must contain exactly ${boardSize} distinct regions.`)
-  }
-
-  for (const [regionId, cells] of regionCells) {
-    if (cells.length !== boardSize) {
-      errors.push(
-        `Region ${regionId + 1} has ${cells.length} cells; it needs ${boardSize}.`,
-      )
-      cells.forEach((coordinate) => invalidCells.add(cellKey(coordinate)))
-    }
   }
 
   return { valid: errors.length === 0, errors, invalidCells }
