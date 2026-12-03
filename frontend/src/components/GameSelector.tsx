@@ -1,4 +1,5 @@
 import type { GameType } from '../types'
+import { GAME_OPTIONS } from '../games'
 
 interface GameSelectorProps {
   selectedGame: GameType
@@ -7,24 +8,21 @@ interface GameSelectorProps {
 
 function GameSelector({ selectedGame, onSelect }: GameSelectorProps) {
   return (
-    <nav className="game-selector" aria-label="Choose a puzzle">
-      <button
-        type="button"
-        aria-pressed={selectedGame === 'meowdoku'}
-        className={selectedGame === 'meowdoku' ? 'is-selected' : ''}
-        onClick={() => onSelect('meowdoku')}
+    <label className="game-selector">
+      <span className="visually-hidden">Choose a puzzle game</span>
+      <select
+        aria-label="Choose a puzzle game"
+        value={selectedGame}
+        onChange={(event) => {
+          const option = GAME_OPTIONS.find(({ id }) => id === event.target.value)
+          if (option) onSelect(option.id)
+        }}
       >
-        MeowDoku
-      </button>
-      <button
-        type="button"
-        aria-pressed={selectedGame === 'linkedin-queens'}
-        className={selectedGame === 'linkedin-queens' ? 'is-selected' : ''}
-        onClick={() => onSelect('linkedin-queens')}
-      >
-        LinkedIn Queens
-      </button>
-    </nav>
+        {GAME_OPTIONS.map(({ id, label }) => (
+          <option key={id} value={id}>{label}</option>
+        ))}
+      </select>
+    </label>
   )
 }
 

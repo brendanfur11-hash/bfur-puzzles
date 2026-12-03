@@ -11,6 +11,7 @@ import {
 } from './gridValidation'
 import Header from './components/Header'
 import GameSelector from './components/GameSelector'
+import HomePage from './components/HomePage'
 import ImageUpload from './components/ImageUpload'
 import PuzzleGrid from './components/PuzzleGrid'
 import QueensWorkspace from './components/QueensWorkspace'
@@ -18,6 +19,7 @@ import SolutionDisplay from './components/SolutionDisplay'
 import './App.css'
 
 type AppPhase = 'idle' | 'recognizing' | 'editing' | 'solving' | 'solved'
+type AppScreen = 'home' | 'game'
 
 const BOARD_SIZES = [4, 5, 6, 7, 8, 9, 10, 11, 12]
 
@@ -43,6 +45,7 @@ function conflictDescription(conflicts: ReturnType<typeof findPlacementConflicts
 }
 
 function App() {
+  const [screen, setScreen] = useState<AppScreen>('home')
   const [selectedGame, setSelectedGame] = useState<GameType>('meowdoku')
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
@@ -86,6 +89,11 @@ function App() {
   const cancelRequest = () => {
     requestControllerRef.current?.abort()
     requestControllerRef.current = null
+  }
+
+  const handleShowHome = () => {
+    cancelRequest()
+    setScreen('home')
   }
 
   useEffect(() => {
@@ -262,17 +270,39 @@ function App() {
 
   return (
     <div className="app-shell">
-      <Header />
+      <Header
+        onHome={handleShowHome}
+      />
 
       <main className="page-content">
-        <GameSelector
-          selectedGame={selectedGame}
-          onSelect={(game) => {
-            cancelRequest()
-            setSelectedGame(game)
-          }}
-        />
-        {selectedGame === 'linkedin-queens' ? <QueensWorkspace /> : (
+        {screen === 'home' ? (
+          <HomePage
+            selectedGame={selectedGame}
+            onSelectGame={setSelectedGame}
+            onOpenGame={() => setScreen('game')}
+          />
+        ) : (
+          <>
+            <div className="game-navigation">
+              <button
+                className="home-return-button"
+                type="button"
+                onClick={handleShowHome}
+              >
+                <span aria-hidden="true">←</span> Home
+              </button>
+              <div className="game-navigation-select">
+                <span className="section-kicker">PUZZLE</span>
+                <GameSelector
+                  selectedGame={selectedGame}
+                  onSelect={(game) => {
+                    cancelRequest()
+                    setSelectedGame(game)
+                  }}
+                />
+              </div>
+            </div>
+            {selectedGame === 'linkedin-queens' ? <QueensWorkspace /> : (
         <>
         <section className="hero-section" aria-labelledby="page-title">
           <div className="hero-copy">
@@ -567,12 +597,14 @@ function App() {
           </section>
         )}
 
-        <footer className="page-footer">
-          <span>BFUR <i>·</i> PUZZLES</span>
-        </footer>
         </>
+            )}
+          </>
         )}
       </main>
+      <footer className="page-footer">
+        <span>BFur Puzzles</span>
+      </footer>
     </div>
   )
 }

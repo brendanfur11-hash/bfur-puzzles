@@ -68,8 +68,6 @@ function QueensWorkspace() {
     { row: number; column: number; confidence: number }[]
   >([])
   const [uncertainQueens, setUncertainQueens] = useState<CellCoordinate[]>([])
-  const [warnings, setWarnings] = useState<string[]>([])
-  const [debugVisualization, setDebugVisualization] = useState<string | null>(null)
   const [selectedRegionId, setSelectedRegionId] = useState(0)
   const [editMode, setEditMode] = useState<GridEditMode>('queens')
   const [solutions, setSolutions] = useState<CellCoordinate[][]>([])
@@ -91,8 +89,6 @@ function QueensWorkspace() {
     setFixedQueens([])
     setQueenConfidences([])
     setUncertainQueens([])
-    setWarnings([])
-    setDebugVisualization(null)
     setSolutions([])
     setSelectedSolutionIndex(0)
     setMultipleSolutions(null)
@@ -174,8 +170,6 @@ function QueensWorkspace() {
       setFixedQueens(result.detected_queens)
       setQueenConfidences(result.queen_confidences)
       setUncertainQueens(result.uncertain_queens)
-      setWarnings(result.warnings)
-      setDebugVisualization(result.debug_visualization)
       setPhase('editing')
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return
@@ -208,8 +202,6 @@ function QueensWorkspace() {
     setFixedQueens([])
     setQueenConfidences([])
     setUncertainQueens([])
-    setWarnings([])
-    setDebugVisualization(null)
     setSolutions([])
     setSelectedSolutionIndex(0)
     setMultipleSolutions(null)
@@ -438,20 +430,6 @@ function QueensWorkspace() {
               <span /> {phase === 'solved' ? 'SOLUTION FOUND' : 'READY TO REVIEW'}
             </span>
           </div>
-
-          {warnings.length > 0 && (
-            <div className="recognition-warnings" role="status">
-              <strong>Queens recognition status</strong>
-              <ul>{warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul>
-            </div>
-          )}
-
-          {debugVisualization && (
-            <details className="debug-preview">
-              <summary>View recognition debug image</summary>
-              <img src={debugVisualization} alt="Annotated Queens region detection" />
-            </details>
-          )}
 
           <div className="results-layout">
             <div className="result-board-card">
