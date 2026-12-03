@@ -1,0 +1,1 @@
+"""MeowDoku backend application."""
