@@ -14,7 +14,7 @@ from app.solver.validation import (
 )
 from app.vision.cat_detection import detect_cats
 from app.vision.preprocessing import preprocess_image
-from app.vision.region_detection import detect_regions, segment_cells
+from app.vision.region_detection import detect_regions, infer_board_size, segment_cells
 
 TEST_PHOTOS = Path(__file__).parent / "testphotos"
 ANNOTATIONS_PATH = TEST_PHOTOS / "provisional_annotations.json"
@@ -62,6 +62,15 @@ def test_screenshot_corpus_produces_valid_candidate_solutions() -> None:
         solutions = solve(region_grid, cats, limit=1)
         assert solutions, filename
         assert validate_solution(region_grid, solutions[0]), filename
+
+
+def test_auto_detects_board_sizes_across_the_screenshot_corpus() -> None:
+    annotations = _read_annotations()["images"]
+
+    for filename, annotation in annotations.items():
+        preprocessing = preprocess_image((TEST_PHOTOS / filename).read_bytes())
+        assert preprocessing.corrected is not None, filename
+        assert infer_board_size(preprocessing.corrected) == annotation["board_size"], filename
 
 
 def test_cat_templates_generalize_to_held_out_screenshots() -> None:

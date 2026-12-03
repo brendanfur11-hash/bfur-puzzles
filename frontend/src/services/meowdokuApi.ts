@@ -23,6 +23,7 @@ export interface CatConfidence {
 export interface PuzzleRecognitionResponse {
   board_size: number
   recognized_grid: RegionGrid
+  region_colors: string[]
   detected_cats: CellCoordinate[]
   cat_confidences: CatConfidence[]
   uncertain_cats: CellCoordinate[]
@@ -89,13 +90,14 @@ async function requestJson<T>(path: string, init: RequestInit): Promise<T> {
 
 export function recognizePuzzle(
   image: File,
-  boardSize: number,
+  boardSize: number | null,
   signal?: AbortSignal,
 ): Promise<PuzzleRecognitionResponse> {
   const formData = new FormData()
   formData.append('image', image)
-  formData.append('board_size', String(boardSize))
-  formData.append('solution_limit', '2')
+  if (boardSize !== null) {
+    formData.append('board_size', String(boardSize))
+  }
 
   return requestJson<PuzzleRecognitionResponse>('/api/meowdoku/recognize', {
     method: 'POST',

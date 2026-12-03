@@ -43,12 +43,14 @@ function conflictDescription(conflicts: ReturnType<typeof findPlacementConflicts
 function App() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
-  const [boardSize, setBoardSize] = useState(5)
+  const [boardSize, setBoardSize] = useState<number | null>(null)
   const [phase, setPhase] = useState<AppPhase>('idle')
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [workflowError, setWorkflowError] = useState<string | null>(null)
   const [regionGrid, setRegionGrid] = useState<RegionGrid | null>(null)
   const [recognizedRegionGrid, setRecognizedRegionGrid] = useState<RegionGrid | null>(null)
+  const [regionColors, setRegionColors] = useState<string[]>([])
+  const [selectedRegionId, setSelectedRegionId] = useState(0)
   const [detectedCats, setDetectedCats] = useState<CellCoordinate[]>([])
   const [knownCats, setKnownCats] = useState<CellCoordinate[]>([])
   const [userConfirmedCats, setUserConfirmedCats] = useState<CellCoordinate[]>([])
@@ -65,6 +67,8 @@ function App() {
   const resetResults = () => {
     setRegionGrid(null)
     setRecognizedRegionGrid(null)
+    setRegionColors([])
+    setSelectedRegionId(0)
     setDetectedCats([])
     setKnownCats([])
     setUserConfirmedCats([])
@@ -106,7 +110,7 @@ function App() {
     setPhase('idle')
   }
 
-  const handleBoardSizeChange = (nextSize: number) => {
+  const handleBoardSizeChange = (nextSize: number | null) => {
     setBoardSize(nextSize)
     if (regionGrid) {
       resetResults()
@@ -132,6 +136,8 @@ function App() {
       const result = await recognizePuzzle(selectedFile, boardSize, controller.signal)
       setRegionGrid(result.recognized_grid)
       setRecognizedRegionGrid(result.recognized_grid)
+      setRegionColors(result.region_colors)
+      setSelectedRegionId(0)
       setDetectedCats(result.detected_cats)
       setKnownCats(result.detected_cats)
       setUserConfirmedCats([])
@@ -167,6 +173,7 @@ function App() {
     [placementConflicts],
   )
   const solution = solutions[selectedSolutionIndex] ?? []
+  const activeBoardSize = regionGrid?.length ?? boardSize ?? 0
 
   const handleCellPress = (coordinate: CellCoordinate) => {
     if (!regionGrid || (phase !== 'editing' && phase !== 'solved')) return
@@ -178,8 +185,7 @@ function App() {
 
     if (editMode === 'regions') {
       const nextGrid = regionGrid.map((row) => [...row])
-      nextGrid[coordinate.row][coordinate.column] =
-        (nextGrid[coordinate.row][coordinate.column] + 1) % nextGrid.length
+      nextGrid[coordinate.row][coordinate.column] = selectedRegionId
       setRegionGrid(nextGrid)
       return
     }
@@ -208,8 +214,8 @@ function App() {
       setWorkflowError(placementErrors.join('. '))
       return
     }
-    if (knownCats.length > boardSize) {
-      setWorkflowError(`A ${boardSize}×${boardSize} puzzle cannot have more than ${boardSize} known cats.`)
+    if (knownCats.length > regionGrid.length) {
+      setWorkflowError(`A ${regionGrid.length}×${regionGrid.length} puzzle cannot have more than ${regionGrid.length} known cats.`)
       return
     }
 
@@ -303,15 +309,20 @@ function App() {
             <div>
               <div className="section-kicker">STEP 01 <span>·</span> GET STARTED</div>
               <h2 id="upload-heading">Bring your puzzle</h2>
-              <p>Choose the board size, then upload a screenshot to map its regions.</p>
+              <p>Upload a screenshot and let the solver detect its size, or select it manually.</p>
             </div>
             <label className="board-size-select">
               <span>BOARD SIZE</span>
               <select
-                value={boardSize}
-                onChange={(event) => handleBoardSizeChange(Number(event.target.value))}
+                value={boardSize ?? 'auto'}
+                onChange={(event) =>
+                  handleBoardSizeChange(
+                    event.target.value === 'auto' ? null : Number(event.target.value),
+                  )
+                }
                 disabled={phase === 'recognizing' || phase === 'solving'}
               >
+                <option value="auto">Auto-detect</option>
                 {BOARD_SIZES.map((size) => (
                   <option key={size} value={size}>{size} × {size}</option>
                 ))}
@@ -393,9 +404,15 @@ function App() {
                 <div className="card-title-row">
                   <div>
                     <h3>Mapped board</h3>
-                    <p>Click cells to edit {editMode === 'cats' ? 'known cats' : 'region assignments'}.</p>
+                    <p>
+                      {editMode === 'cats'
+                        ? 'Click cells to add or remove known cats.'
+                        : 'Choose a region color, then click cells to paint it.'}
+                    </p>
                   </div>
-                  <span className="board-size-label">{boardSize} × {boardSize}</span>
+                  <span className="board-size-label">
+                    {regionGrid.length} × {regionGrid.length}
+                  </span>
                 </div>
 
                 <div className="editor-toolbar" aria-label="Grid editing mode">
@@ -413,7 +430,7 @@ function App() {
                     onClick={() => setEditMode('regions')}
                     disabled={!canEdit}
                   >
-                    Edit regions
+                    Paint regions
                   </button>
                   <button
                     className="reset-board-button"
@@ -435,8 +452,30 @@ function App() {
                   </button>
                 </div>
 
+                {editMode === 'regions' && (
+                  <div className="region-palette" role="group" aria-label="Choose a region to paint">
+                    <span>PAINT REGION</span>
+                    <div className="region-palette-options">
+                      {regionColors.map((color, regionId) => (
+                        <button
+                          aria-label={`Paint region ${regionId + 1}`}
+                          aria-pressed={selectedRegionId === regionId}
+                          className={selectedRegionId === regionId ? 'is-selected' : ''}
+                          key={regionId}
+                          onClick={() => setSelectedRegionId(regionId)}
+                          style={{ backgroundColor: color }}
+                          type="button"
+                        >
+                          R{String(regionId + 1).padStart(2, '0')}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 <PuzzleGrid
                   regionGrid={regionGrid}
+                  regionColors={regionColors}
                   detectedCats={detectedCats}
                   knownCats={knownCats}
                   userConfirmedCats={userConfirmedCats}
@@ -480,8 +519,8 @@ function App() {
                   <span className="solution-kicker">READY WHEN YOU ARE</span>
                   <h3>Review, then solve</h3>
                   <p>
-                    Add or remove known cats, and cycle any cell through region
-                    IDs if the colors were misread.
+                    Add or remove known cats, or choose a region color and paint
+                    over cells that were misclassified.
                   </p>
                   <div className="recognition-summary">
                     <span><strong>{detectedCats.length}</strong> detected cats</span>
@@ -499,7 +538,7 @@ function App() {
                       phase === 'solving' ||
                       !regionValidation.valid ||
                       catConflictCount > 0 ||
-                      knownCats.length > boardSize
+                      knownCats.length > activeBoardSize
                     }
                   >
                     {phase === 'solving' ? (

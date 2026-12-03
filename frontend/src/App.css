@@ -1390,6 +1390,47 @@
   color: #999daf;
 }
 
+.region-palette {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 auto 13px;
+  max-width: 390px;
+}
+
+.region-palette > span {
+  padding-top: 6px;
+  color: #858ba0;
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.region-palette-options {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.region-palette-options button {
+  min-width: 37px;
+  padding: 5px 6px;
+  border: 2px solid rgb(255 255 255 / 18%);
+  border-radius: 6px;
+  color: rgb(30 31 42 / 82%);
+  cursor: pointer;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 700;
+}
+
+.region-palette-options button.is-selected {
+  border-color: #fff;
+  box-shadow: 0 0 0 2px #8c7ae8;
+}
+
 .puzzle-cell {
   padding: 0;
   cursor: pointer;

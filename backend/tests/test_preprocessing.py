@@ -58,6 +58,28 @@ def test_preprocesses_and_exposes_debug_images_and_grid_correction() -> None:
     } <= result.debug_images.keys()
 
 
+def test_selects_square_board_instead_of_larger_wide_banner() -> None:
+    image = np.full((800, 1000, 3), 255, dtype=np.uint8)
+    cv2.rectangle(image, (50, 50), (950, 250), (0, 0, 0), 5)
+    board_start, board_end = 300, 700
+    cv2.rectangle(image, (board_start, 350), (board_end, 750), (0, 0, 0), 5)
+    for position in range(1, 5):
+        coordinate = board_start + position * 80
+        cv2.line(image, (coordinate, 350), (coordinate, board_end), (0, 0, 0), 2)
+        grid_y = 350 + position * 80
+        cv2.line(image, (board_start, grid_y), (board_end, grid_y), (0, 0, 0), 2)
+
+    success, encoded = cv2.imencode(".png", image)
+    assert success
+
+    result = preprocess_image(encoded.tobytes())
+
+    assert result.corrected is not None
+    height, width = result.corrected.shape[:2]
+    assert 0.9 <= width / height <= 1.1
+    assert width >= 390
+
+
 def test_preprocessing_keeps_stages_when_no_grid_is_found() -> None:
     blank = np.full((100, 100, 3), 255, dtype=np.uint8)
     success, encoded = cv2.imencode(".png", blank)

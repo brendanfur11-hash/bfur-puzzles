@@ -5,6 +5,7 @@ import pytest
 from app.solver.validation import validate_region_layout
 from app.vision.region_detection import (
     detect_regions,
+    infer_board_size,
     label_regions,
     segment_cells,
 )
@@ -73,6 +74,33 @@ def test_detects_irregular_color_regions_with_noise_and_returns_debug_image() ->
     assert validate_region_layout(result.region_matrix) == 4
     assert result.debug_visualization.shape == image.shape
     assert not np.array_equal(result.debug_visualization, image)
+    assert len(result.region_colors) == 4
+    assert all(color.startswith("#") and len(color) == 7 for color in result.region_colors)
+    for source_region, source_bgr in enumerate(REGION_COLORS):
+        row, column = next(
+            (row, column)
+            for row in range(4)
+            for column in range(4)
+            if REGION_LAYOUT[row][column] == source_region
+        )
+        detected_region = result.region_matrix[row][column]
+        detected_rgb = np.array(
+            [
+                int(result.region_colors[detected_region][index : index + 2], 16)
+                for index in (1, 3, 5)
+            ]
+        )
+        expected_rgb = np.array(source_bgr[::-1])
+        assert np.linalg.norm(detected_rgb - expected_rgb) < 25
+
+
+def test_infers_board_size_from_grid_line_spacing() -> None:
+    assert infer_board_size(make_sample_board()) == 4
+
+
+def test_rejects_board_size_inference_without_grid_lines() -> None:
+    with pytest.raises(ValueError, match="Could not confidently determine"):
+        infer_board_size(np.full((320, 320, 3), 255, dtype=np.uint8))
 
 
 def test_detects_regions_with_unequal_cell_counts() -> None:
@@ -93,7 +121,7 @@ def test_detects_regions_with_unequal_cell_counts() -> None:
     assert validate_region_layout(result.region_matrix) == 4
 
 
-def test_corner_sampling_ignores_centered_cat_and_white_cross_overlays() -> None:
+def test_edge_ring_sampling_ignores_centered_cat_and_white_cross_overlays() -> None:
     image = make_sample_board()
     cell_size = 80
     cv2.line(image, (8, 8), (72, 72), (255, 255, 255), 14)

@@ -211,7 +211,9 @@ def test_recognition_detects_12_by_12_board_without_cat_templates(
 
     result = recognize_screenshot(make_colored_board_image(12), board_size=12)
 
+    assert result.board_size == 12
     assert validate_region_layout(result.region_grid) == 12
+    assert len(result.region_colors) == 12
     assert result.detected_cats == []
     assert result.cat_confidences == {}
     assert result.uncertain_cats == []
@@ -230,9 +232,11 @@ def test_uploaded_corpus_image_recognizes_without_cat_templates(
     )
     image_path = Path(__file__).parent / "testphotos" / "IMG_5992.png"
 
-    result = recognize_screenshot(image_path.read_bytes(), board_size=8)
+    result = recognize_screenshot(image_path.read_bytes())
 
+    assert result.board_size == 8
     assert validate_region_layout(result.region_grid) == 8
+    assert len(result.region_colors) == 8
     assert result.detected_cats == []
     assert any("Add known cats manually" in warning for warning in result.warnings)
 

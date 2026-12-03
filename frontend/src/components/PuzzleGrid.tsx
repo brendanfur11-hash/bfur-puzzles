@@ -9,6 +9,7 @@ import { cellKey } from '../gridValidation'
 
 interface PuzzleGridProps {
   regionGrid: RegionGrid
+  regionColors: string[]
   detectedCats: CellCoordinate[]
   knownCats: CellCoordinate[]
   userConfirmedCats: CellCoordinate[]
@@ -58,6 +59,7 @@ function containsCoordinate(
 
 function PuzzleGrid({
   regionGrid,
+  regionColors,
   detectedCats,
   knownCats,
   userConfirmedCats,
@@ -152,7 +154,7 @@ function PuzzleGrid({
                       : 'Click to toggle a known cat.',
                   ].join(' ')}
                   style={{
-                    '--region-color': REGION_COLORS[((region % REGION_COLORS.length) + REGION_COLORS.length) % REGION_COLORS.length],
+                    '--region-color': regionColors[region] ?? REGION_COLORS[((region % REGION_COLORS.length) + REGION_COLORS.length) % REGION_COLORS.length],
                   } as CSSProperties}
                   onClick={() => onCellPress(coordinate)}
                 >

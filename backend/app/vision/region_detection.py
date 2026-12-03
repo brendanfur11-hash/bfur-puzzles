@@ -30,6 +30,7 @@ class RegionDetectionResult:
     """Region IDs, color samples, and an annotated image for inspection."""
 
     region_matrix: list[list[int]]
+    region_colors: list[str]
     segmentation: CellSegmentation
     debug_visualization: Image
 
@@ -37,6 +38,87 @@ class RegionDetectionResult:
 def _validate_board_size(board_size: int) -> None:
     if not isinstance(board_size, int) or isinstance(board_size, bool) or board_size < 1:
         raise ValueError("Board size must be a positive integer.")
+
+
+def infer_board_size(
+    image: Image, *, min_board_size: int = 4, max_board_size: int = 12
+) -> int:
+    """Infer N by finding repeated grid-line spacing in both image axes.
+
+    Canny edges are projected onto each axis, then candidate internal grid
+    boundaries are scored at evenly spaced positions. The geometric mean of
+    the horizontal and vertical scores favors square grids with evidence on
+    both axes. Runtime is O(HW + K(H+W)) and memory is O(HW), where K is the
+    number of candidate board sizes.
+    """
+    if (
+        image.ndim != 3
+        or image.shape[2] != 3
+        or image.dtype != np.uint8
+        or image.size == 0
+    ):
+        raise ValueError("Expected a non-empty three-channel uint8 BGR image.")
+    if (
+        not isinstance(min_board_size, int)
+        or isinstance(min_board_size, bool)
+        or not isinstance(max_board_size, int)
+        or isinstance(max_board_size, bool)
+        or min_board_size < 2
+        or max_board_size < min_board_size
+    ):
+        raise ValueError("Board-size range must contain increasing integers.")
+
+    grayscale = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    blurred = cv2.GaussianBlur(grayscale, (3, 3), 0)
+    edges = cv2.Canny(blurred, 30, 100).astype(np.float64)
+
+    def alignment_score(projection: NDArray[np.float64], size: int) -> float:
+        extent = len(projection)
+        margin = max(2, round(extent * 0.02))
+        interior = projection[margin : extent - margin]
+        if interior.size == 0:
+            return 0.0
+        evidence = np.maximum(projection - np.median(interior), 0)
+        total_evidence = float(evidence[margin : extent - margin].sum())
+        if total_evidence <= 0:
+            return 0.0
+
+        radius = max(1, round(extent / size * 0.06))
+        boundary_peaks = []
+        for boundary_index in range(1, size):
+            expected = round(boundary_index * extent / size)
+            start = max(margin, expected - radius)
+            end = min(extent - margin, expected + radius + 1)
+            if start >= end:
+                return 0.0
+            boundary_peaks.append(float(evidence[start:end].max()))
+        peaks = np.asarray(boundary_peaks, dtype=np.float64)
+        strongest_peak = float(peaks.max())
+        if strongest_peak <= 0:
+            return 0.0
+        coverage = float(np.count_nonzero(peaks >= strongest_peak * 0.35)) / len(peaks)
+        return float(peaks.sum() / total_evidence) * coverage
+
+    horizontal_projection = edges.mean(axis=0)
+    vertical_projection = edges.mean(axis=1)
+    scores = {
+        size: (
+            alignment_score(horizontal_projection, size)
+            * alignment_score(vertical_projection, size)
+        )
+        ** 0.5
+        for size in range(min_board_size, max_board_size + 1)
+    }
+    ranked_sizes = sorted(scores, key=scores.__getitem__, reverse=True)
+    best_size = ranked_sizes[0]
+    best_score = scores[best_size]
+    second_score = scores[ranked_sizes[1]] if len(ranked_sizes) > 1 else 0.0
+    if best_score < 0.12 or best_score - second_score < 0.025:
+        raise ValueError(
+            "Could not confidently determine the board size from grid lines. "
+            "Choose the board size manually and try again."
+        )
+    return best_size
 
 
 def _resolve_boundaries(
@@ -84,13 +166,13 @@ def segment_cells(
     grid_boundaries: GridBoundaries | None = None,
     sample_margin: float = 0.08,
 ) -> CellSegmentation:
-    """Sample cell corners and return robust median colors in CIE Lab.
+    """Sample interior edge rings and return robust median colors in CIE Lab.
 
     The optional boundaries are coordinate lists ``(x_edges, y_edges)`` with
     N+1 values each, including the image edges. If omitted, the rectified
-    image is divided evenly. Four interior corner patches avoid central cat
-    sprites; low-saturation pixels such as white X marks are excluded before
-    taking the median. The margin excludes grid lines and antialiased edges.
+    image is divided evenly. The narrow ring avoids central cat sprites;
+    low-saturation pixels such as white X marks are excluded before taking the
+    median. The margin excludes grid lines and antialiased edges.
     """
     _validate_board_size(board_size)
     if (
@@ -112,26 +194,39 @@ def segment_cells(
     for row in range(board_size):
         y0, y1 = y_edges[row], y_edges[row + 1]
         cell_height = y1 - y0
-        patch_height = max(1, round(cell_height * 0.16))
-        y_positions = (
-            y0 + round(cell_height * sample_margin),
-            y0 + round(cell_height * (1 - sample_margin - 0.16)),
-        )
+        inset_y = round(cell_height * sample_margin)
+        inner_y0, inner_y1 = y0 + inset_y, y1 - inset_y
         for column in range(board_size):
             x0, x1 = x_edges[column], x_edges[column + 1]
             cell_width = x1 - x0
-            patch_width = max(1, round(cell_width * 0.16))
-            x_positions = (
-                x0 + round(cell_width * sample_margin),
-                x0 + round(cell_width * (1 - sample_margin - 0.16)),
-            )
+            inset_x = round(cell_width * sample_margin)
+            inner_x0, inner_x1 = x0 + inset_x, x1 - inset_x
+            ring_width = max(1, round(min(cell_width, cell_height) * 0.08))
             patches = [
                 (
-                    lab_image[py : py + patch_height, px : px + patch_width],
-                    saturation[py : py + patch_height, px : px + patch_width],
-                )
-                for py in y_positions
-                for px in x_positions
+                    lab_image[inner_y0 : inner_y0 + ring_width, inner_x0:inner_x1],
+                    saturation[
+                        inner_y0 : inner_y0 + ring_width, inner_x0:inner_x1
+                    ],
+                ),
+                (
+                    lab_image[inner_y1 - ring_width : inner_y1, inner_x0:inner_x1],
+                    saturation[
+                        inner_y1 - ring_width : inner_y1, inner_x0:inner_x1
+                    ],
+                ),
+                (
+                    lab_image[inner_y0:inner_y1, inner_x0 : inner_x0 + ring_width],
+                    saturation[
+                        inner_y0:inner_y1, inner_x0 : inner_x0 + ring_width
+                    ],
+                ),
+                (
+                    lab_image[inner_y0:inner_y1, inner_x1 - ring_width : inner_x1],
+                    saturation[
+                        inner_y0:inner_y1, inner_x1 - ring_width : inner_x1
+                    ],
+                ),
             ]
             if any(patch.size == 0 for patch, _ in patches):
                 raise ValueError("Each grid cell must contain at least one sample pixel.")
@@ -236,6 +331,27 @@ def label_regions(
     return labels.reshape(board_size, board_size).tolist()
 
 
+def _region_palette(
+    segmentation: CellSegmentation,
+    region_matrix: Sequence[Sequence[int]],
+) -> list[str]:
+    labels = np.asarray(region_matrix, dtype=np.int32).ravel()
+    colors: list[str] = []
+    for region_id in range(segmentation.board_size):
+        samples = segmentation.lab_colors[labels == region_id]
+        if samples.size == 0:
+            raise ValueError("Every detected region must contain at least one cell.")
+        representative_lab = np.clip(
+            np.rint(np.median(samples, axis=0)), 0, 255
+        ).astype(np.uint8)
+        representative_bgr = cv2.cvtColor(
+            representative_lab.reshape(1, 1, 3), cv2.COLOR_LAB2BGR
+        )[0, 0]
+        red, green, blue = (int(channel) for channel in representative_bgr[::-1])
+        colors.append(f"#{red:02x}{green:02x}{blue:02x}")
+    return colors
+
+
 def draw_region_ids(
     image: Image,
     segmentation: CellSegmentation,
@@ -315,6 +431,7 @@ def detect_regions(
     visualization = draw_region_ids(image, segmentation, region_matrix)
     return RegionDetectionResult(
         region_matrix=region_matrix,
+        region_colors=_region_palette(segmentation, region_matrix),
         segmentation=segmentation,
         debug_visualization=visualization,
     )

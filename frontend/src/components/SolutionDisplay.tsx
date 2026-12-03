@@ -49,7 +49,7 @@ function SolutionDisplay({
       <p className="solution-summary">
         Every row, column, and colored region has one cat. No neighboring paws.
         {multipleSolutions
-          ? ' Choose a solution below to preview it on the board.'
+          ? ' Multiple solutions can point to a misread region; review the board colors before trusting a result. Choose a solution below to preview it.'
           : ''}
       </p>
 

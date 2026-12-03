@@ -104,8 +104,8 @@ def detect_grid_contours(
     """Find contours and retain convex quadrilaterals as grid candidates.
 
     A morphological close joins small gaps in the Canny edge map. Contour
-    approximation reduces each outline to a small polygon; large convex
-    four-corner polygons are plausible photographed-board boundaries.
+    approximation reduces each outline to a small polygon; large convex,
+    roughly square four-corner polygons are plausible board boundaries.
     """
     if edges.ndim != 2 or edges.size == 0:
         raise ValueError("Expected a non-empty single-channel edge image.")
@@ -129,9 +129,21 @@ def detect_grid_contours(
             continue
         polygon = cv2.approxPolyDP(contour, 0.02 * perimeter, True)
         if len(polygon) == 4 and cv2.isContourConvex(polygon):
-            candidates.append(
-                (float(cv2.contourArea(polygon)), order_corners(polygon.reshape(4, 2)))
-            )
+            corners = order_corners(polygon.reshape(4, 2))
+            top_left, top_right, bottom_right, bottom_left = corners
+            candidate_width = (
+                np.linalg.norm(top_right - top_left)
+                + np.linalg.norm(bottom_right - bottom_left)
+            ) / 2
+            candidate_height = (
+                np.linalg.norm(bottom_left - top_left)
+                + np.linalg.norm(bottom_right - top_right)
+            ) / 2
+            aspect_ratio = candidate_width / candidate_height
+            if 0.45 <= aspect_ratio <= 2.2:
+                square_likeness = min(aspect_ratio, 1 / aspect_ratio)
+                board_score = float(cv2.contourArea(polygon)) * square_likeness
+                candidates.append((board_score, corners))
     candidates.sort(key=lambda candidate: candidate[0], reverse=True)
     ordered_candidates = tuple(corners for _, corners in candidates)
 

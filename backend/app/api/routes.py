@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from starlette.concurrency import run_in_threadpool
 
 from app.services.meowdoku import (
+    BoardSizeNotDetectedError,
     CatTemplatesUnavailableError,
     GridNotDetectedError,
     InvalidCatPlacementsError,
@@ -47,6 +48,7 @@ class CatConfidenceResponse(CoordinateResponse):
 class SolveResponse(BaseModel):
     board_size: int
     recognized_grid: list[list[int]]
+    region_colors: list[str]
     detected_cats: list[CoordinateResponse]
     cat_confidences: list[CatConfidenceResponse]
     uncertain_cats: list[CoordinateResponse]
@@ -61,6 +63,7 @@ class SolveResponse(BaseModel):
 class RecognitionResponse(BaseModel):
     board_size: int
     recognized_grid: list[list[int]]
+    region_colors: list[str]
     detected_cats: list[CoordinateResponse]
     cat_confidences: list[CatConfidenceResponse]
     uncertain_cats: list[CoordinateResponse]
@@ -113,12 +116,11 @@ async def _read_uploaded_image(image: UploadFile) -> bytes:
     return image_bytes
 
 
-def _recognition_response(
-    result: PuzzleRecognitionResult, board_size: int
-) -> RecognitionResponse:
+def _recognition_response(result: PuzzleRecognitionResult) -> RecognitionResponse:
     return RecognitionResponse(
-        board_size=board_size,
+        board_size=result.board_size,
         recognized_grid=result.region_grid,
+        region_colors=result.region_colors,
         detected_cats=_coordinate_responses(result.detected_cats),
         cat_confidences=[
             CatConfidenceResponse(row=row, column=column, confidence=confidence)
@@ -146,15 +148,20 @@ def health_check() -> HealthResponse:
     tags=["MeowDoku"],
     summary="Recognize a MeowDoku screenshot without solving it",
     description=(
-        "Upload a screenshot and board size to review the detected region grid "
-        "and cat clues. Cat templates are optional; without them, the board and "
-        "regions are returned with a warning and cat clues can be entered manually."
+        "Upload a screenshot to infer its board size and review the detected "
+        "region grid, region colors, and cat clues. An optional board size can "
+        "override automatic inference. Cat templates are optional; without them, "
+        "cat clues can be entered manually."
     ),
     responses={
         400: {"description": "Empty upload or invalid image data."},
         413: {"description": "Image exceeds the upload size limit."},
         415: {"description": "Unsupported image media type."},
-        422: {"description": "Grid not detected or invalid region layout."},
+        422: {
+            "description": (
+                "Grid or board size not detected, or invalid region layout."
+            )
+        },
     },
 )
 async def recognize_meowdoku(
@@ -163,13 +170,16 @@ async def recognize_meowdoku(
         File(description="Puzzle screenshot (JPEG, PNG, or WebP; maximum 10 MiB)."),
     ],
     board_size: Annotated[
-        int,
+        int | None,
         Form(
-            ge=1,
+            ge=4,
             le=MAX_BOARD_SIZE,
-            description=f"Number of rows and columns (up to {MAX_BOARD_SIZE}).",
+            description=(
+                f"Optional board-size override (4 through {MAX_BOARD_SIZE}); "
+                "omit to infer from grid-line spacing."
+            ),
         ),
-    ],
+    ] = None,
 ) -> RecognitionResponse:
     """Return image recognition results for review, without attempting to solve."""
     image_bytes = await _read_uploaded_image(image)
@@ -181,6 +191,8 @@ async def recognize_meowdoku(
         raise HTTPException(status_code=400, detail=str(error)) from error
     except GridNotDetectedError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
+    except BoardSizeNotDetectedError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
     except InvalidRegionLayoutError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     except CatTemplatesUnavailableError as error:
@@ -190,7 +202,7 @@ async def recognize_meowdoku(
     except ValueError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
 
-    return _recognition_response(result, board_size)
+    return _recognition_response(result)
 
 
 @router.post(
@@ -199,9 +211,9 @@ async def recognize_meowdoku(
     tags=["MeowDoku"],
     summary="Recognize and solve a MeowDoku screenshot",
     description=(
-        "Submit the screenshot, known board size, and optional solution limit as "
-        "multipart form data. Cat templates are optional; if they are unavailable, "
-        "the board and regions are recognized without cat clues."
+        "Submit the screenshot, optional board-size override, and optional "
+        "solution limit as multipart form data. If omitted, the board size is "
+        "inferred from grid-line spacing. Cat templates are optional."
     ),
     responses={
         400: {"description": "Empty upload or invalid image data."},
@@ -209,7 +221,8 @@ async def recognize_meowdoku(
         415: {"description": "Unsupported image media type."},
         422: {
             "description": (
-                "Grid not detected, invalid region layout, or unsolvable puzzle."
+                "Grid or board size not detected, invalid region layout, or "
+                "unsolvable puzzle."
             )
         },
     },
@@ -220,13 +233,16 @@ async def solve_meowdoku(
         File(description="Puzzle screenshot (JPEG, PNG, or WebP; maximum 10 MiB)."),
     ],
     board_size: Annotated[
-        int,
+        int | None,
         Form(
-            ge=1,
+            ge=4,
             le=MAX_BOARD_SIZE,
-            description=f"Number of rows and columns (up to {MAX_BOARD_SIZE}).",
+            description=(
+                f"Optional board-size override (4 through {MAX_BOARD_SIZE}); "
+                "omit to infer from grid-line spacing."
+            ),
         ),
-    ],
+    ] = None,
     solution_limit: Annotated[
         int,
         Form(
@@ -250,6 +266,8 @@ async def solve_meowdoku(
         raise HTTPException(status_code=400, detail=str(error)) from error
     except GridNotDetectedError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
+    except BoardSizeNotDetectedError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
     except InvalidRegionLayoutError as error:
         raise HTTPException(status_code=422, detail=str(error)) from error
     except UnsolvablePuzzleError as error:
@@ -262,8 +280,9 @@ async def solve_meowdoku(
         raise HTTPException(status_code=422, detail=str(error)) from error
 
     return SolveResponse(
-        board_size=board_size,
+        board_size=result.board_size,
         recognized_grid=result.region_grid,
+        region_colors=result.region_colors,
         detected_cats=_coordinate_responses(result.detected_cats),
         cat_confidences=[
             CatConfidenceResponse(row=row, column=column, confidence=confidence)

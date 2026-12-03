@@ -15,7 +15,7 @@ from app.solver.backtracking import solve
 from app.solver.validation import Coordinate, validate_fixed_cats, validate_region_layout
 from app.vision.cat_detection import detect_cats
 from app.vision.preprocessing import decode_uploaded_image, preprocess_image
-from app.vision.region_detection import detect_regions
+from app.vision.region_detection import detect_regions, infer_board_size
 
 Image = NDArray[np.uint8]
 MAX_BOARD_SIZE = 12
@@ -31,6 +31,10 @@ class InvalidImageError(PuzzleProcessingError):
 
 class GridNotDetectedError(PuzzleProcessingError):
     """No plausible outer grid boundary was detected in the image."""
+
+
+class BoardSizeNotDetectedError(PuzzleProcessingError):
+    """The detected board does not contain a confidently measurable cell grid."""
 
 
 class InvalidRegionLayoutError(PuzzleProcessingError):
@@ -53,7 +57,9 @@ class InvalidCatPlacementsError(PuzzleProcessingError):
 class PuzzleRecognitionResult:
     """Recognized clues and non-fatal warnings, before solving."""
 
+    board_size: int
     region_grid: list[list[int]]
+    region_colors: list[str]
     detected_cats: list[Coordinate]
     cat_confidences: dict[Coordinate, float]
     uncertain_cats: list[Coordinate]
@@ -64,7 +70,9 @@ class PuzzleRecognitionResult:
 class PuzzleSolveResult:
     """Recognized clues, solutions, and non-fatal recognition warnings."""
 
+    board_size: int
     region_grid: list[list[int]]
+    region_colors: list[str]
     detected_cats: list[Coordinate]
     cat_confidences: dict[Coordinate, float]
     uncertain_cats: list[Coordinate]
@@ -122,7 +130,7 @@ def _configured_template_directory() -> str:
 
 
 def solve_screenshot(
-    image_bytes: bytes, *, board_size: int, solution_limit: int = 2
+    image_bytes: bytes, *, board_size: int | None = None, solution_limit: int = 2
 ) -> PuzzleSolveResult:
     """Recognize and solve a screenshot using configured cat templates."""
     if not 1 <= solution_limit <= 100:
@@ -146,7 +154,9 @@ def solve_screenshot(
         )
 
     return PuzzleSolveResult(
+        board_size=recognition.board_size,
         region_grid=recognition.region_grid,
+        region_colors=recognition.region_colors,
         detected_cats=recognition.detected_cats,
         cat_confidences=recognition.cat_confidences,
         uncertain_cats=recognition.uncertain_cats,
@@ -156,14 +166,14 @@ def solve_screenshot(
 
 
 def recognize_screenshot(
-    image_bytes: bytes, *, board_size: int
+    image_bytes: bytes, *, board_size: int | None = None
 ) -> PuzzleRecognitionResult:
     """Recognize a screenshot without requiring the detected puzzle to be solvable.
 
-    The board size is supplied by the caller because the current image pipeline
-    detects the board outline but does not infer the number of rows and columns.
+    A supplied board size acts as an override; otherwise repeated grid-line
+    spacing is used to infer the number of rows and columns.
     """
-    if not 1 <= board_size <= MAX_BOARD_SIZE:
+    if board_size is not None and not 1 <= board_size <= MAX_BOARD_SIZE:
         raise ValueError(f"Board size must be between 1 and {MAX_BOARD_SIZE}.")
 
     try:
@@ -172,6 +182,12 @@ def recognize_screenshot(
         raise InvalidImageError(str(error)) from error
     if preprocessing.corrected is None:
         raise GridNotDetectedError("Could not detect a quadrilateral puzzle grid.")
+
+    if board_size is None:
+        try:
+            board_size = infer_board_size(preprocessing.corrected)
+        except ValueError as error:
+            raise BoardSizeNotDetectedError(str(error)) from error
 
     try:
         recognition = detect_regions(preprocessing.corrected, board_size)
@@ -224,7 +240,9 @@ def recognize_screenshot(
                 )
 
     return PuzzleRecognitionResult(
+        board_size=board_size,
         region_grid=recognition.region_matrix,
+        region_colors=recognition.region_colors,
         detected_cats=detected_cats,
         cat_confidences=cat_confidences,
         uncertain_cats=uncertain_cats,

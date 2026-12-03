@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 from app.api import routes
 from app.main import app
 from app.services.meowdoku import (
+    BoardSizeNotDetectedError,
     CatTemplatesUnavailableError,
     GridNotDetectedError,
     GridSolveResult,
@@ -29,12 +30,14 @@ def test_recognize_endpoint_returns_conflicting_detections_for_review(monkeypatc
         assert image_bytes == b"puzzle image"
         assert board_size == 4
         return PuzzleRecognitionResult(
+            board_size=4,
             region_grid=[
                 [0, 0, 1, 1],
                 [0, 2, 2, 1],
                 [3, 2, 1, 3],
                 [3, 3, 2, 0],
             ],
+            region_colors=["#d64c28", "#3bb45a", "#2752d2", "#dac827"],
             detected_cats=[(0, 0), (0, 1)],
             cat_confidences={(0, 0): 0.96, (0, 1): 0.91},
             uncertain_cats=[],
@@ -56,6 +59,31 @@ def test_recognize_endpoint_returns_conflicting_detections_for_review(monkeypatc
     assert "solutions" not in response.json()
 
 
+def test_recognize_endpoint_infers_board_size_when_omitted(monkeypatch) -> None:
+    monkeypatch.setattr(
+        routes,
+        "recognize_screenshot",
+        lambda image_bytes, *, board_size: PuzzleRecognitionResult(
+            board_size=8,
+            region_grid=[[row % 8 for _ in range(8)] for row in range(8)],
+            region_colors=["#d64c28"] * 8,
+            detected_cats=[],
+            cat_confidences={},
+            uncertain_cats=[],
+            warnings=[],
+        ),
+    )
+
+    response = client.post(
+        "/api/meowdoku/recognize",
+        files={"image": ("puzzle.png", b"puzzle image", "image/png")},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["board_size"] == 8
+    assert len(response.json()["region_colors"]) == 8
+
+
 def test_recognize_endpoint_accepts_12_by_12_board(monkeypatch) -> None:
     region_grid = [
         [(row + column) % 12 for column in range(12)]
@@ -65,7 +93,9 @@ def test_recognize_endpoint_accepts_12_by_12_board(monkeypatch) -> None:
         routes,
         "recognize_screenshot",
         lambda image_bytes, *, board_size: PuzzleRecognitionResult(
+            board_size=board_size,
             region_grid=region_grid,
+            region_colors=["#d64c28"] * 12,
             detected_cats=[],
             cat_confidences={},
             uncertain_cats=[],
@@ -96,13 +126,15 @@ def test_recognize_endpoint_rejects_board_sizes_above_12() -> None:
 
 def test_solve_endpoint_returns_recognition_and_solution(monkeypatch) -> None:
     def fake_solve_screenshot(
-        image_bytes: bytes, *, board_size: int, solution_limit: int
+        image_bytes: bytes, *, board_size: int | None, solution_limit: int
     ) -> PuzzleSolveResult:
         assert image_bytes == b"puzzle image"
-        assert board_size == 2
+        assert board_size == 4
         assert solution_limit == 2
         return PuzzleSolveResult(
+            board_size=4,
             region_grid=[[0, 0], [1, 1]],
+            region_colors=["#d64c28", "#3bb45a"],
             detected_cats=[(0, 0)],
             cat_confidences={(0, 0): 0.96},
             uncertain_cats=[(1, 1)],
@@ -114,13 +146,14 @@ def test_solve_endpoint_returns_recognition_and_solution(monkeypatch) -> None:
     response = client.post(
         "/api/meowdoku/solve",
         files={"image": ("puzzle.png", b"puzzle image", "image/png")},
-        data={"board_size": "2", "solution_limit": "2"},
+        data={"board_size": "4", "solution_limit": "2"},
     )
 
     assert response.status_code == 200
     assert response.json() == {
-        "board_size": 2,
+        "board_size": 4,
         "recognized_grid": [[0, 0], [1, 1]],
+        "region_colors": ["#d64c28", "#3bb45a"],
         "detected_cats": [{"row": 0, "column": 0}],
         "cat_confidences": [{"row": 0, "column": 0, "confidence": 0.96}],
         "uncertain_cats": [{"row": 1, "column": 1}],
@@ -138,12 +171,12 @@ def test_solve_endpoint_rejects_bad_media_type_and_empty_upload() -> None:
     bad_type = client.post(
         "/api/meowdoku/solve",
         files={"image": ("puzzle.txt", b"not an image", "text/plain")},
-        data={"board_size": "2"},
+        data={"board_size": "4"},
     )
     empty = client.post(
         "/api/meowdoku/solve",
         files={"image": ("puzzle.png", b"", "image/png")},
-        data={"board_size": "2"},
+        data={"board_size": "4"},
     )
 
     assert bad_type.status_code == 415
@@ -160,7 +193,7 @@ def test_solve_endpoint_rejects_oversized_upload() -> None:
                 "image/png",
             )
         },
-        data={"board_size": "2"},
+        data={"board_size": "4"},
     )
 
     assert response.status_code == 413
@@ -171,6 +204,7 @@ def test_solve_endpoint_rejects_oversized_upload() -> None:
     [
         (InvalidImageError("invalid image"), 400),
         (GridNotDetectedError("grid not detected"), 422),
+        (BoardSizeNotDetectedError("board size not detected"), 422),
         (InvalidRegionLayoutError("invalid regions"), 422),
         (UnsolvablePuzzleError("no solution"), 422),
         (CatTemplatesUnavailableError("templates missing"), 503),
@@ -186,7 +220,7 @@ def test_solve_endpoint_maps_pipeline_errors(
     response = client.post(
         "/api/meowdoku/solve",
         files={"image": ("puzzle.png", b"puzzle image", "image/png")},
-        data={"board_size": "2"},
+        data={"board_size": "4"},
     )
 
     assert response.status_code == status_code
@@ -198,7 +232,9 @@ def test_single_requested_solution_does_not_claim_uniqueness(monkeypatch) -> Non
         routes,
         "solve_screenshot",
         lambda *args, **kwargs: PuzzleSolveResult(
+            board_size=4,
             region_grid=[[0]],
+            region_colors=["#d64c28"],
             detected_cats=[],
             cat_confidences={},
             uncertain_cats=[],
@@ -209,7 +245,7 @@ def test_single_requested_solution_does_not_claim_uniqueness(monkeypatch) -> Non
     response = client.post(
         "/api/meowdoku/solve",
         files={"image": ("puzzle.png", b"puzzle image", "image/png")},
-        data={"board_size": "1", "solution_limit": "1"},
+        data={"board_size": "4", "solution_limit": "1"},
     )
 
     assert response.status_code == 200
