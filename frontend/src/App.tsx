@@ -9,6 +9,7 @@ import {
   findPlacementConflicts,
   validateRegionGrid,
 } from './gridValidation'
+import { SpeedInsights } from '@vercel/speed-insights/react'
 import Header from './components/Header'
 import GameSelector from './components/GameSelector'
 import HomePage from './components/HomePage'
@@ -605,6 +606,7 @@ function App() {
       <footer className="page-footer">
         <span>BFur Puzzles</span>
       </footer>
+      <SpeedInsights />
     </div>
   )
 }
