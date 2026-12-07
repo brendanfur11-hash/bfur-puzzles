@@ -46,13 +46,6 @@ function HomePage({ selectedGame, onSelectGame, onOpenGame }: HomePageProps) {
         <span>BUILT BY BRENDAN FURLONGE</span>
         <div>
           <a
-            href="https://github.com/brendanfur11-hash"
-            target="_blank"
-            rel="noreferrer"
-          >
-            GitHub <span aria-hidden="true">↗</span>
-          </a>
-          <a
             href="https://www.linkedin.com/in/brendan-furlonge-70b298316/"
             target="_blank"
             rel="noreferrer"
